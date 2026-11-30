@@ -14,6 +14,7 @@ a:hover { color: var(--ac); border-bottom-color: var(--ac); }
 .dim { color: var(--dim); }
 pre { font: inherit; white-space: pre-wrap; word-wrap: break-word; margin: 2rem 0 0; }
 b { font-weight: 700; }
+img { max-width: 100%; height: auto; display: block; margin: 1rem 0; }
 </style>
 </head>
 <body>
@@ -32,7 +33,10 @@ if (!/^journal\/[\w.\-]+\.md$/.test(f)) {
     t = t.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');   // retire l'en-tête technique
     document.getElementById('txt').innerHTML = esc(t).split('\n').map(l =>
       /^#{1,6} /.test(l) ? '<b>' + l + '</b>' : l
-    ).join('\n').replace(/(https?:\/\/[^\s)<]+)/g, '<a href="$1">$1</a>');
+    ).join('\n')
+      .replace(/!\[([^\]]*)\]\(([\w.\/-]+)\)/g, (m, alt, src) =>
+        src.includes('..') ? m : '<img src="' + f.replace(/[^/]*$/, '') + src + '" alt="' + alt + '">')
+      .replace(/(?<!src=")(https?:\/\/[^\s)<"]+)/g, '<a href="$1">$1</a>');
   }).catch(() => { document.getElementById('txt').textContent = 'journal introuvable'; });
 }
 </script>

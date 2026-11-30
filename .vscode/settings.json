@@ -1,6 +1,6 @@
 {
   "liveServer.settings.root": "/",
-  "liveServer.settings.port": 5500,
+  "liveServer.settings.port": 5501,
   "liveServer.settings.donotVerifyTags": true,
   "editor.formatOnSave": false,
   "files.exclude": { "**/.DS_Store": true }
