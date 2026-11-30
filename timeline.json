@@ -24,7 +24,9 @@
       "date": "2026-11-30",
       "groupe": "cours 3",
       "journal": "journal/2026-11-30_cours-03.md",
-      "items": []
+      "items": [
+        { "nom": "exp-01 friction", "lien": "experiences/exp-01_friction/" }
+      ]
     }
   ]
 }
