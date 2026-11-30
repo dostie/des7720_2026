@@ -3,7 +3,7 @@
     {
       "date": "2026-11-16",
       "groupe": "cours 1",
-      "journal": "journal/2026-11-16_cours-1.md",
+      "journal": "journal/2026-11-16_cours-01.md",
       "tutoriel": "https://youtu.be/OOdqzW1JO-o",
       "items": [
         { "nom": "exercice 1, intro p5.js", "lien": "experiences/cours_1/exercice_1.html" },
@@ -14,11 +14,17 @@
     {
       "date": "2026-11-23",
       "groupe": "cours 2",
-      "journal": "journal/2026-11-23_cours-2.md",
+      "journal": "journal/2026-11-23_cours-02.md",
       "tutoriel": "https://youtu.be/1tLfGtSMtj0",
       "items": [
         { "nom": "exercice 3, conditions, animations et sons", "lien": "experiences/cours_2/exercice_3.html" }
       ]
+    },
+    {
+      "date": "2026-11-30",
+      "groupe": "cours 3",
+      "journal": "journal/2026-11-30_cours-03.md",
+      "items": []
     }
   ]
 }

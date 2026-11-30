@@ -74,6 +74,14 @@ function creerPage(n, k) {
   if (!simuler) fs.writeFileSync(page, html);
 }
 
+// Un exercice sans code (seulement des commentaires et des fonctions vides) n'est pas listé.
+function exerciceVide(n, k) {
+  const code = lire(P('experiences', 'cours_' + n, 'js', 'exercice_' + k + '.js'))
+    .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')
+    .replace(/function\s+\w+\s*\(\s*\)\s*\{\s*\}/g, '');
+  return !/\S/.test(code);
+}
+
 function nomExercice(n, k) {
   const l1 = lire(P('experiences', 'cours_' + n, 'js', 'exercice_' + k + '.js')).split('\n')[0] || '';
   const m = l1.match(/EXERCICE\s+\d+\s*[\u2014\u2013-]+\s*(.+)$/i);
@@ -98,6 +106,7 @@ for (const [n, c] of [...cours.entries()].sort((a, b) => a[0] - b[0])) {
     const lien = 'experiences/cours_' + n + '/exercice_' + m[1] + '.html';
     const existe = fs.existsSync(P(lien)) || simuler;
     if (existe && !ancien.some(x => (x.items || []).some(i => i.lien === lien))) {
+      if (exerciceVide(n, m[1])) { info.push('  (ignoré, exercice vide: ' + lien + ')'); continue; }
       e.items.push({ nom: nomExercice(n, m[1]), lien });
       info.push('+ ' + groupe + ': ' + lien);
     }
@@ -140,7 +149,7 @@ function serialiser(es) {
     for (const k of cles) if (e[k] !== undefined) l.push('      ' + JSON.stringify(k) + ': ' + JSON.stringify(e[k]));
     for (const k of Object.keys(e)) if (!cles.includes(k) && k !== 'items') l.push('      ' + JSON.stringify(k) + ': ' + JSON.stringify(e[k]));
     const items = e.items.map(i => '        ' + JSON.stringify(i).replace(/^\{/, '{ ').replace(/\}$/, ' }').replace(/":"/g, '": "').replace(/","/g, '", "'));
-    l.push('      "items": [\n' + items.join(',\n') + '\n      ]');
+    l.push(items.length ? '      "items": [\n' + items.join(',\n') + '\n      ]' : '      "items": []');
     return '    {\n' + l.join(',\n') + '\n    }';
   });
   return '{\n  "entrees": [\n' + blocs.join(',\n') + '\n  ]\n}\n';
