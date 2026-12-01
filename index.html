@@ -129,7 +129,10 @@ function nomGroupe(e) {
 }
 function liens(e) {
   let h = e.journal ? ' <a href="' + esc(lienJournal(e.journal)) + '">[journal]</a>' : '';
-  if (e.presentation) h += ' <a href="' + esc(e.presentation) + '">[présentation]</a>';
+  // sans URL dans le journal (ou si le journal n'a pas pu être lu), on pointe vers sa présentation du cours chez Junior
+  const n = (String(e.groupe).match(/^cours (\d+)$/) || [])[1];
+  const pres = e.presentation || (n ? SITE_COURS + 'presentation-cours-' + n + '.html' : '');
+  if (pres) h += ' <a href="' + esc(pres) + '">[présentation]</a>';
   if (e.youtube) h += ' <a href="' + esc(e.youtube) + '">[tutoriel]</a>';
   return h;
 }
