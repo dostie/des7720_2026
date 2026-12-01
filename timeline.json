@@ -25,6 +25,7 @@
       "groupe": "cours 3",
       "journal": "journal/2026-11-30_cours-03.md",
       "items": [
+        { "nom": "exercice 4, délais et boucles", "lien": "experiences/cours_3/" },
         { "nom": "exp-01 friction", "lien": "experiences/exp-01_friction/" }
       ]
     }
