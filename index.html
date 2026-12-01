@@ -43,6 +43,7 @@ pre { font: inherit; margin: 0; white-space: pre; }
   <div class="dim">Partie 2: Le code comme matière</div>
   <pre id="logo" aria-hidden="true"></pre>
   <div class="dim">Professeur: Junior Vigneault, automne 2026</div>
+  <div class="dim">Présentation du cours: <a href="https://juniorvigneault.github.io/DES7720_2026/">juniorvigneault.github.io/DES7720_2026</a></div>
   <div class="dim">Auteur: Sébastien Dostie</div>
   <div class="dim">DESS en design d'expériences interactives</div>
   <div class="dim">Faculté des arts, Université du Québec à Montréal (UQÀM)</div>
@@ -120,6 +121,12 @@ function lienJournal(rel) {
 function itemInterieur(i) {
   return i.lien ? '<a href="' + esc(i.lien) + '">' + esc(i.nom) + '</a>' : '<span class="dim">' + esc(i.nom) + '</span>';
 }
+const SITE_COURS = 'https://juniorvigneault.github.io/DES7720_2026/pages/';
+// "cours N" devient un lien vers la page de Junior pour ce cours
+function nomGroupe(e) {
+  const n = (String(e.groupe).match(/^cours (\d+)$/) || [])[1];
+  return n ? '<a href="' + SITE_COURS + 'cours-' + n + '.html">' + esc(e.groupe) + '</a>' : esc(e.groupe);
+}
 function liens(e) {
   let h = e.journal ? ' <a href="' + esc(lienJournal(e.journal)) + '">[journal]</a>' : '';
   if (e.presentation) h += ' <a href="' + esc(e.presentation) + '">[présentation]</a>';
@@ -155,7 +162,7 @@ function rendreH(liste) {
   liste.forEach(() => { h += '<div class="col">' + axe + '</div>'; });
   h += '<div class="cap">' + (asc ? '--->' : '---+') + '</div></div><div class="rang"><div class="cap"></div>';
   liste.forEach(e => {
-    h += '<div class="col"><div>|</div><div class="dim">' + esc(e.date) + '</div><div>' + esc(e.groupe) + liens(e) + '</div><div>&nbsp;</div>'
+    h += '<div class="col"><div>|</div><div class="dim">' + esc(e.date) + '</div><div>' + nomGroupe(e) + liens(e) + '</div><div>&nbsp;</div>'
        + e.items.map(i => '<div class="it">' + itemInterieur(i) + '</div>').join('') + '</div>';
   });
   return h + '</div></div>';
@@ -166,7 +173,7 @@ function rendreV(liste) {
   const ligne = (g, t) => '<div class="lg"><span>' + g + '</span><span>' + t + '</span></div>';
   let h = '<div class="v">' + ligne(asc ? '^' : '+', '');
   liste.forEach(e => {
-    h += ligne('|', '') + ligne('o', '<span class="dim">' + esc(e.date) + '</span>  ' + esc(e.groupe) + liens(e));
+    h += ligne('|', '') + ligne('o', '<span class="dim">' + esc(e.date) + '</span>  ' + nomGroupe(e) + liens(e));
     e.items.forEach(i => { h += ligne('|', '<span class="it">' + itemInterieur(i) + '</span>'); });
   });
   return h + ligne('|', '') + ligne(asc ? '+' : 'v', '') + '</div>';
