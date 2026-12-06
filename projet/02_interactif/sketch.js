@@ -5,6 +5,7 @@
 //   relâchement d'un des deux pincements     -> la corde est fixée, une note lui est attribuée
 //   bout d'un doigt qui traverse une corde   -> la corde est pincée (son + vibration)
 //   pincement d'une main sur une corde       -> on la tire, elle vibre au relâchement
+//   main ouverte qui balaie tout l'écran     -> toutes les cordes s'effacent, on recommence
 // Sans caméra (ou sans mains visibles), la souris joue le rôle de la main: clic-glisser = tendre une corde.
 
 const REGLAGES = {
@@ -13,6 +14,10 @@ const REGLAGES = {
   longueurMin: 90,         // px: sous cette longueur, le trait est ignoré
   maxCordes: 64,           // au-delà, la plus ancienne corde est retirée
   distanceSaisie: 40,      // px: un pincement à cette distance d'une corde la saisit
+  balayageLargeur: 0.55,   // part de la largeur de l'écran à franchir pour effacer
+  balayageDuree: 600,      // ms: le balayage doit être fait dans ce temps
+  balayageDelai: 1500,     // ms minimum entre deux effacements
+  effacementDuree: 550,    // ms: durée de l'animation d'effacement
   tensionMin: 150,         // ms: deux pincements plus courts que ça ne créent pas de corde (évite les faux départs)
   boutsDoigts: [8, 12, 16, 20], // index, majeur, annulaire, auriculaire
   gamme: [0, 2, 4, 7, 9],  // pentatonique majeure: tout sonne bien ensemble
@@ -31,6 +36,8 @@ let derniereMainVue = -9999;
 let mains = {};            // clé: 'Left' | 'Right' | 'souris'
 let cordes = [];
 let afficherCamera = true;
+let effacement = null;     // effacement en cours: { depuis, sens }
+let dernierBalayage = -9999;
 let tension = null;        // corde en cours de tension entre deux pincements: { a, b, depuis }
 
 // ---------- p5 ----------
@@ -55,11 +62,27 @@ function draw() {
   if (!mainsVisibles) majSouris();
   else if (mains.souris) { relacherSaisie(mains.souris); delete mains.souris; }
 
+  if (!effacement) for (const cle of Object.keys(mains)) detecterBalayage(mains[cle], maintenant);
   gererPincements(maintenant);
   for (const cle of Object.keys(mains)) majMain(mains[cle], maintenant);
   for (const cle of Object.keys(mains)) mains[cle].pincePrec = mains[cle].pince;
 
-  for (const c of cordes) dessinerCorde(c, maintenant);
+  if (effacement) {
+    const t = constrain((maintenant - effacement.depuis) / REGLAGES.effacementDuree, 0, 1);
+    if (t >= 1) { cordes = []; effacement = null; }
+    else {
+      // les cordes glissent dans le sens du balayage en s'estompant
+      const facile = 1 - Math.pow(1 - t, 3);
+      push();
+      translate(effacement.sens * facile * width * 0.2, 0);
+      drawingContext.globalAlpha = 1 - t;
+      for (const c of cordes) dessinerCorde(c, maintenant);
+      drawingContext.globalAlpha = 1;
+      pop();
+    }
+  } else {
+    for (const c of cordes) dessinerCorde(c, maintenant);
+  }
   dessinerTension();
   for (const cle of Object.keys(mains)) dessinerMain(mains[cle]);
   dessinerHUD(mainsVisibles);
@@ -70,7 +93,7 @@ function mousePressed() {
 }
 
 function keyPressed() {
-  if (key === 'c' || key === 'C') cordes = [];
+  if (key === 'c' || key === 'C') { cordes = []; effacement = null; }
   if (key === 'v' || key === 'V') afficherCamera = !afficherCamera;
   if (keyCode === BACKSPACE) cordes.pop();
 }
@@ -146,7 +169,10 @@ function detecterMains() {
 
     const pointeur = versCanevas({ x: (lms[4].x + lms[8].x) / 2, y: (lms[4].y + lms[8].y) / 2 });
     const bouts = REGLAGES.boutsDoigts.map(k => versCanevas(lms[k]));
-    mettreAJourMain(cle, pointeur, bouts, ratio);
+    // main ouverte: les quatre bouts de doigts sont plus loin du poignet que leur articulation du milieu
+    const ouverte = [[8, 6], [12, 10], [16, 14], [20, 18]].every(([bout, art]) => d(lms[bout], lms[0]) > d(lms[art], lms[0]) * 1.15);
+    const centrePaume = versCanevas({ x: (lms[0].x + lms[9].x) / 2, y: (lms[0].y + lms[9].y) / 2 });
+    mettreAJourMain(cle, pointeur, bouts, ratio, { paume: centrePaume, ouverte });
   });
 
   if (vus.size) derniereMainVue = millis();
@@ -177,12 +203,14 @@ function lisser(prec, nouveau) {
   return { x: prec.x + (nouveau.x - prec.x) * a, y: prec.y + (nouveau.y - prec.y) * a };
 }
 
-function mettreAJourMain(cle, pointeur, bouts, ratio) {
+function mettreAJourMain(cle, pointeur, bouts, ratio, info) {
   const h = mains[cle] || (mains[cle] = { cle, pince: false, trace: [], bouts: [], precBouts: [], pointeur: null, ratio: 1 });
   h.precBouts = h.bouts.length ? h.bouts : bouts;
   h.bouts = bouts.map((b, i) => lisser(h.precBouts[i], b));
   h.pointeur = lisser(h.pointeur, pointeur);
   h.ratio = ratio;
+  h.paume = info ? info.paume : null;
+  h.ouverte = info ? info.ouverte : false;
   if (!h.souris) {
     if (!h.pince && ratio < REGLAGES.pincementOn) h.pince = true;
     else if (h.pince && ratio > REGLAGES.pincementOff) h.pince = false;
@@ -228,6 +256,34 @@ function terminerTrace(h) {
   }
   h.trace = [];
   h.pince = false;
+}
+
+// ---------- balayage: une main ouverte qui traverse l'écran efface toutes les cordes ----------
+
+function detecterBalayage(h, maintenant) {
+  if (!h.paume || h.souris) return;
+  const hist = h.histPaume || (h.histPaume = []);
+  hist.push({ x: h.paume.x, y: h.paume.y, t: maintenant, ouverte: h.ouverte && !h.pince });
+  while (hist.length && maintenant - hist[0].t > REGLAGES.balayageDuree) hist.shift();
+  if (!cordes.length || maintenant - dernierBalayage < REGLAGES.balayageDelai || hist.length < 5) return;
+  if (hist.filter(p => p.ouverte).length < hist.length * 0.8) return;
+  const dx = hist[hist.length - 1].x - hist[0].x;
+  const ys = hist.map(p => p.y);
+  const dy = Math.max(...ys) - Math.min(...ys);
+  // large, horizontal, assez rapide (toute la distance dans balayageDuree)
+  if (Math.abs(dx) >= width * REGLAGES.balayageLargeur && dy < Math.abs(dx) * 0.6) {
+    h.histPaume = [];
+    effacer(Math.sign(dx));
+  }
+}
+
+function effacer(sens) {
+  dernierBalayage = millis();
+  tension = null;
+  for (const h of Object.values(mains)) {
+    if (h.saisie) { h.saisie.tire = null; h.saisie = null; }
+  }
+  effacement = { depuis: millis(), sens };
 }
 
 // ---------- pincements: tendre une corde à deux mains, tirer une corde à une main ----------
@@ -320,6 +376,7 @@ function noteSelonLongueur(longueur) {
 }
 
 function creerCorde(trace) {
+  if (effacement) return;
   const a = trace[0], b = trace[trace.length - 1];
   const midi = noteSelonLongueur(dist(a.x, a.y, b.x, b.y));
   const c = {
@@ -436,7 +493,7 @@ function dessinerHUD(mainsVisibles) {
   fill(255, 110);
   textAlign(LEFT, TOP);
   textSize(13);
-  let msg = mainsVisibles ? 'Pince des deux mains pour tendre une corde, balaie avec les doigts ou pince une corde pour la jouer'
+  let msg = mainsVisibles ? 'Pince des deux mains pour tendre une corde, balaie avec les doigts ou pince une corde pour la jouer, balaie la main ouverte pour tout effacer'
                           : 'Aucune main vue, mode souris (clic-glisser = tendre une corde)';
   if (window.erreurDetecteur) msg = 'Détecteur: ' + window.erreurDetecteur;
   else if (!window.detecteurMains) msg = 'Chargement du détecteur de mains...';
