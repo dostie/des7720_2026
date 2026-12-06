@@ -29,6 +29,7 @@ Thème de la partie 2: **le code comme matière**. Le code (p5.js) sert à fabri
 | 2026-11-30 | cours 3 | [exp-01 friction](experiences/exp-01_friction/) |  |
 | 2026-11-30 | cours 3 | [exp-02 viewfinder](experiences/exp-02_viewfinder/) | Canvas plein écran, responsive. Détection des mains. Fond noir. Quand on pose les mains pour former un carré, comme un chef opérateur qui... |
 | 2026-11-30 | cours 3 | [exp-03 harpe](experiences/exp-03_harpe/) | Tu pinces pouce + index des deux mains: une corde se tend entre tes deux pincements. Quand tu relâches l'un des deux, la corde est fixée ... |
+| 2026-11-30 | cours 3 | [exp-04 voyeur](experiences/exp-04_voyeur/) | Canvas plein écran, responsive, découpé en tuiles comme un flipboard. Regarder révèle l'envers du décor: là où le regard passe, les tuile... |
 <!-- INDEX:FIN -->
 
 ## Jalons

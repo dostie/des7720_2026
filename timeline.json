@@ -28,7 +28,8 @@
         { "nom": "exercice 4, délais et boucles", "lien": "experiences/cours_3/" },
         { "nom": "exp-01 friction", "lien": "experiences/exp-01_friction/" },
         { "nom": "exp-02 viewfinder", "lien": "experiences/exp-02_viewfinder/" },
-        { "nom": "exp-03 harpe", "lien": "experiences/exp-03_harpe/" }
+        { "nom": "exp-03 harpe", "lien": "experiences/exp-03_harpe/" },
+        { "nom": "exp-04 voyeur", "lien": "experiences/exp-04_voyeur/" }
       ]
     }
   ]

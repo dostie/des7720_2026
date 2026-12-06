@@ -1,0 +1,30 @@
+# Journal, 2026-12-06, expérimentation: Voyeur
+
+Dossier: `experiences/exp-04_voyeur/`
+
+## Intention
+Mosaïque flipboard. Un canvas plein écran responsive, divisé en tuiles. Selon l'endroit où les yeux regardent, les tuiles flippent pour révéler l'envers du décor. Les tuiles disparaissent en suivant le regard, puis derrière on laisse une traînée avant que l'espace redevienne opaque. Nom potentiel: Voyeur.
+
+## Ce que j'ai changé
+- `bc7c7fc`, v0: grille de tuiles, la souris joue le regard. Les tuiles basculent sous le regard, puis se referment après une traîne.
+- `bc7c7fc`, v1: le regard vient de la caméra (iris et orientation de la tête), calibration sur 5 points. La souris reste le repli.
+- `bc7c7fc`, v2: l'image révélée n'a plus de joints entre les tuiles. Elle est nette près du regard et floue à la périphérie.
+- `bc7c7fc`, v3: flou qui fonctionne aussi dans Safari, choix de la caméra, consignes de calibration au centre de l'écran. Suite aux observations ci-dessous: une tuile s'ouvre après un regard soutenu (`delaiOuverture`, 450 ms), basculement de 950 ms adouci, point de regard qui glisse (`vitesseMax`), traîne plus longue (`traine`).
+
+## Effet observé
+- Ça marche avec la souris. C'est le repli si les yeux ne marchent pas.
+- Le regard par la caméra fonctionne.
+- Dans Safari, le flou ne fonctionnait pas du tout.
+
+## Observations et notes
+### 2026-12-06
+- Mes yeux se fatiguent.
+- Les tuiles flippent trop vite et trop souvent.
+- Le regard est nerveux.
+- Il faut ajouter un délai intentionnel pour inviter le voyeur à se concentrer sur les zones qu'il révèle avec son regard.
+
+## Accident
+Erreur, surprise, comportement inattendu. Qu'est-ce qu'il ouvre?
+
+## Prochaine piste
+Ce que je veux essayer ensuite.
