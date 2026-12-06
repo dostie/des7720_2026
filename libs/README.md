@@ -6,3 +6,4 @@ Bibliothèques copiées localement pour travailler hors ligne, sans CDN ni insta
 - p5.js 2.x existe (changements: `setup` asynchrone, nouvelles API). Ne pas mélanger les deux dans une même expérience.
 
 Pour changer de version: remplacer ces fichiers et noter le changement dans le journal.
+- `mediapipe/`: MediaPipe Tasks Vision **1.3.0** (détection des mains), utilisé par `projet/02_interactif/`. Le modèle `hand_landmarker.task` n'est pas versionné: `sh telecharger-modele.sh` depuis ce projet.
