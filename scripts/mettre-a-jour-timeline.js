@@ -5,6 +5,7 @@
 // Lit les dossiers du repo et met à jour:
 //   - timeline.json (la page d'accueil)
 //   - le tableau d'index du README (entre INDEX:DEBUT et INDEX:FIN)
+//   - journal/index.json (la liste de tous les journaux, affichée par journal.html)
 // Ne supprime rien et ne touche pas à ce que tu as écrit à la main dans timeline.json.
 // Crée seulement les pages experiences/cours_N/exercice_K.html qui manquent.
 
@@ -199,6 +200,30 @@ if (/<!-- INDEX:DEBUT[\s\S]*?<!-- INDEX:FIN -->/.test(readme)) {
 if (neuf !== readme) {
   info.push('~ README.md: index mis à jour');
   if (!simuler) fs.writeFileSync(P('README.md'), neuf);
+}
+
+// ---------- recueil des journaux: journal/index.json ----------
+// Un journal de cours s'appelle AAAA-MM-JJ_cours-N.md, un journal d'expérimentation AAAA-MM-JJ_exp-nom.md.
+const journaux = [];
+for (const f of lister(P('journal')).sort()) {
+  const m = f.match(/^(\d{4}-\d{2}-\d{2})_(.+)\.md$/);
+  if (!m) continue;
+  const txt = lire(P('journal', f)).replace(/\r/g, '').replace(/^---\n[\s\S]*?\n---\n/, '');
+  const titre = ((txt.match(/^#\s+Journal,\s*\d{4}-\d{2}-\d{2},\s*(.+)$/m) || [])[1] || m[2]).trim();
+  const theme = ((txt.match(/^Thème:[ \t]*(.*)$/m) || [])[1] || '').trim();
+  journaux.push({
+    date: m[1],
+    type: /^cours-\d+$/.test(m[2]) ? 'cours' : 'expérimentation',
+    titre: propre(titre),
+    theme: theme && !theme.startsWith('(') ? propre(theme) : '',
+    fichier: 'journal/' + f
+  });
+}
+journaux.sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : x.fichier.localeCompare(y.fichier)));
+const sortieJournaux = JSON.stringify({ journaux }, null, 2) + '\n';
+if (sortieJournaux !== lire(P('journal', 'index.json'))) {
+  info.push('~ journal/index.json mis à jour');
+  if (!simuler) fs.writeFileSync(P('journal', 'index.json'), sortieJournaux);
 }
 
 console.log((simuler ? '[simulation] ' : '') + (info.length ? '\n' + info.join('\n') : 'Rien à mettre à jour.'));
