@@ -32,6 +32,7 @@
     {
       "date": "2026-12-06",
       "groupe": "projet",
+      "journal": "journal/2026-12-06_exp-harpe.md",
       "items": [
         { "nom": "harpe, prototype interactif", "lien": "projet/02_interactif/" }
       ]

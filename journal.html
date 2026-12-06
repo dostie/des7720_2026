@@ -25,7 +25,15 @@ try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const f = new URLSearchParams(location.search).get('f') || '';
 // seulement les fichiers du dossier journal/
-if (!/^journal\/[\w.\-]+\.md$/.test(f)) {
+if (!f) {
+  document.getElementById('nom').textContent = '/ tous les journaux';
+  fetch('journal/index.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
+    document.getElementById('txt').innerHTML = d.journaux.map(j =>
+      '<span class="dim">' + esc(j.date) + '</span>  <a href="journal.html?f=' + encodeURI(j.fichier) + '">' + esc(j.titre) + '</a>'
+      + (j.theme ? '  <span class="dim">' + esc(j.theme) + '</span>' : '')
+    ).join('\n');
+  }).catch(() => { document.getElementById('txt').textContent = 'liste des journaux introuvable'; });
+} else if (!/^journal\/[\w.\-]+\.md$/.test(f)) {
   document.getElementById('txt').textContent = 'fichier non valide';
 } else {
   document.getElementById('nom').textContent = '/ ' + f;

@@ -1,0 +1,32 @@
+{
+  "journaux": [
+    {
+      "date": "2026-11-16",
+      "type": "cours",
+      "titre": "cours 1",
+      "theme": "le code comme matière, prise en main de p5.js et GitHub.",
+      "fichier": "journal/2026-11-16_cours-01.md"
+    },
+    {
+      "date": "2026-11-23",
+      "type": "cours",
+      "titre": "cours 2",
+      "theme": "Friction et résistance",
+      "fichier": "journal/2026-11-23_cours-02.md"
+    },
+    {
+      "date": "2026-11-30",
+      "type": "cours",
+      "titre": "cours 3",
+      "theme": "Friction en contexte",
+      "fichier": "journal/2026-11-30_cours-03.md"
+    },
+    {
+      "date": "2026-12-06",
+      "type": "expérimentation",
+      "titre": "expérimentation: Harpe",
+      "theme": "",
+      "fichier": "journal/2026-12-06_exp-harpe.md"
+    }
+  ]
+}
