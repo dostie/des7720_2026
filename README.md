@@ -27,7 +27,7 @@ Thème de la partie 2: **le code comme matière**. Le code (p5.js) sert à fabri
 | 2026-11-23 | cours 2 | [exercice 3, conditions, animations et sons](experiences/cours_2/exercice_3.html) |  |
 | 2026-11-30 | cours 3 | [exercice 4, délais et boucles](experiences/cours_3/) |  |
 | 2026-11-30 | cours 3 | [exp-01 friction](experiences/exp-01_friction/) |  |
-| 2026-12-06 | projet | [harpe de la main, prototype interactif](projet/02_interactif/) |  |
+| 2026-12-06 | projet | [harpe, prototype interactif](projet/02_interactif/) |  |
 <!-- INDEX:FIN -->
 
 ## Jalons
