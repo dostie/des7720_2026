@@ -1,11 +1,11 @@
-# Harpe (prototype interactif)
+# exp-03, Harpe
 
 Tu pinces pouce + index des deux mains: une corde se tend entre tes deux pincements. Quand tu relâches l'un des deux, la corde est fixée et reçoit une note. Ensuite tu la joues en passant un doigt à travers, ou d'une seule main en la pinçant, en la tirant puis en la relâchant.
 
 ## Lancer
 
 1. Depuis la racine du repo: `npm run dev`
-2. Ouvrir http://localhost:5500/projet/02_interactif/ dans Chrome
+2. Ouvrir http://localhost:5500/experiences/exp-03_harpe/ dans Chrome
 3. Cliquer pour activer le son et la caméra, autoriser la caméra
 4. Optionnel, pour travailler hors ligne: `sh telecharger-modele.sh` (une fois, depuis ce dossier). Sans ce fichier, le modèle de main est téléchargé depuis Google au chargement.
 
