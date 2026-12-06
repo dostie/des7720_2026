@@ -1,4 +1,4 @@
-// Harpe, prototype interactif v1
+// exp-03, Harpe (v1)
 // Intention: tendre une corde dans l'air entre deux pincements, puis la jouer.
 // Mécanisme:
 //   deux mains qui pincent (pouce + index)   -> une corde se tend entre les deux pincements
