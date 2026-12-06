@@ -213,13 +213,41 @@ for (const f of lister(P('journal')).sort()) {
   const theme = ((txt.match(/^Thème:[ \t]*(.*)$/m) || [])[1] || '').trim();
   journaux.push({
     date: m[1],
-    type: /^cours-\d+$/.test(m[2]) ? 'cours' : 'expérimentation',
+    type: /^cours-\d+$/.test(m[2]) ? 'cours' : /^semaine-\d+$/.test(m[2]) ? 'synthèse de semaine' : 'expérimentation',
     titre: propre(titre),
     theme: theme && !theme.startsWith('(') ? propre(theme) : '',
     fichier: 'journal/' + f
   });
 }
 journaux.sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : x.fichier.localeCompare(y.fichier)));
+// Journaux de synthèse (AAAA-MM-JJ_semaine-N.md): le bloc des entrées de la semaine est rempli automatiquement.
+// La semaine va de la date du fichier à la veille du cours suivant (ou 6 jours après, s'il n'y en a pas encore).
+const jourPlus = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const datesCours = journaux.filter(j => j.type === 'cours').map(j => j.date).sort();
+for (const sem of journaux.filter(j => j.type === 'synthèse de semaine')) {
+  const debut = sem.date;
+  const suivant = datesCours.find(d => d > debut);
+  const fin = suivant ? jourPlus(suivant, -1) : jourPlus(debut, 6);
+  const num = Number(sem.fichier.match(/semaine-(\d+)\.md$/)[1]);
+  const lignes = ['Du ' + debut + ' au ' + fin + '.', ''];
+  for (const j of journaux.filter(x => x.type !== 'synthèse de semaine' && x.date >= debut && x.date <= fin)) {
+    lignes.push('- ' + j.date + ', ' + j.titre + (j.theme ? ' (' + j.theme + ')' : '') + ': ' + j.fichier);
+  }
+  const groupe = entrees.find(e => e.groupe === 'cours ' + num);
+  if (groupe && groupe.items.length) {
+    lignes.push('', 'Travaux de la semaine:');
+    for (const i of groupe.items) lignes.push('- ' + i.nom + (i.lien && !/^https?:/.test(i.lien) ? ' (' + i.lien + ')' : ''));
+  }
+  const bloc = '<!-- ENTREES:DEBUT (généré par `npm run timeline`, ne pas modifier à la main) -->\n' + lignes.join('\n') + '\n<!-- ENTREES:FIN -->';
+  const avant = lire(P(sem.fichier));
+  if (/<!-- ENTREES:DEBUT[\s\S]*?<!-- ENTREES:FIN -->/.test(avant)) {
+    const apres = avant.replace(/<!-- ENTREES:DEBUT[\s\S]*?<!-- ENTREES:FIN -->/, () => bloc);
+    if (apres !== avant) {
+      info.push('~ ' + sem.fichier + ': entrées de la semaine mises à jour');
+      if (!simuler) fs.writeFileSync(P(sem.fichier), apres);
+    }
+  }
+}
 const sortieJournaux = JSON.stringify({ journaux }, null, 2) + '\n';
 if (sortieJournaux !== lire(P('journal', 'index.json'))) {
   info.push('~ journal/index.json mis à jour');

@@ -8,7 +8,7 @@ Thème de la partie 2: **le code comme matière**. Le code (p5.js) sert à fabri
 
 | Dossier | Contenu |
 |---|---|
-| `journal/` | Un fichier par séance de cours et par expérimentation personnelle (intention, changements, effets, accidents, prochaine piste), liste de tous les journaux dans `journal.html` |
+| `journal/` | Un fichier par séance de cours, par expérimentation personnelle et par semaine (synthèse) (intention, changements, effets, accidents, prochaine piste), liste de tous les journaux dans `journal.html` |
 | `experiences/` | Les expérimentations p5.js: un dossier par expérience (`exp-XX_nom/`, avec son README) et un dossier par cours (`cours_N/`) pour les exercices donnés par Junior, gardés tels que fournis puis travaillés avec des commits |
 | `projet/01_video/` | Prototype vidéo (10 %) |
 | `projet/02_interactif/` | Prototype interactif final (20 %) |
@@ -27,7 +27,8 @@ Thème de la partie 2: **le code comme matière**. Le code (p5.js) sert à fabri
 | 2026-11-23 | cours 2 | [exercice 3, conditions, animations et sons](experiences/cours_2/exercice_3.html) |  |
 | 2026-11-30 | cours 3 | [exercice 4, délais et boucles](experiences/cours_3/) |  |
 | 2026-11-30 | cours 3 | [exp-01 friction](experiences/exp-01_friction/) |  |
-| 2026-12-06 | projet | [harpe, prototype interactif](projet/02_interactif/) |  |
+| 2026-11-30 | cours 3 | [exp-02 viewfinder](experiences/exp-02_viewfinder/) | Canvas plein écran, responsive. Détection des mains. Fond noir. Quand on pose les mains pour former un carré, comme un chef opérateur qui... |
+| 2026-11-30 | cours 3 | [harpe, prototype interactif](projet/02_interactif/) |  |
 <!-- INDEX:FIN -->
 
 ## Jalons
