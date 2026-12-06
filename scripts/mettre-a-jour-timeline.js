@@ -127,6 +127,11 @@ for (const d of lister(P('experiences')).sort()) {
   info.push('+ ' + cible.groupe + ': ' + lien);
 }
 
+// Entrées écrites à la main qui ne sont pas des cours (ex.: "projet"): conservées telles quelles.
+for (const e of ancien) {
+  if (!/^cours \d+$/.test(e.groupe) && !entrees.some(x => x.groupe === e.groupe)) entrees.push(e);
+}
+
 // ---------- tri et vérifications ----------
 entrees.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 for (const e of entrees) {
