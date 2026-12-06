@@ -1,16 +1,19 @@
-// Harpe de la main, prototype interactif v0
-// Intention: dessiner une corde dans l'air avec un pincement, l'entendre vibrer en la touchant.
+// Harpe, prototype interactif v1
+// Intention: tendre une corde dans l'air entre deux pincements, puis la jouer.
 // Mécanisme:
-//   pincement (pouce + index sous un seuil)  -> trace une ligne
-//   relâchement                              -> la ligne se tend en corde, une note lui est attribuée
+//   deux mains qui pincent (pouce + index)   -> une corde se tend entre les deux pincements
+//   relâchement d'un des deux pincements     -> la corde est fixée, une note lui est attribuée
 //   bout d'un doigt qui traverse une corde   -> la corde est pincée (son + vibration)
-// Sans caméra (ou sans mains visibles), la souris joue le rôle de la main: clic = pincement.
+//   pincement d'une main sur une corde       -> on la tire, elle vibre au relâchement
+// Sans caméra (ou sans mains visibles), la souris joue le rôle de la main: clic-glisser = tendre une corde.
 
 const REGLAGES = {
   pincementOn: 0.30,       // ratio distance pouce-index / taille de la paume: sous ce seuil, on pince
   pincementOff: 0.45,      // au-dessus de ce seuil, on relâche (écart = évite le scintillement)
   longueurMin: 90,         // px: sous cette longueur, le trait est ignoré
-  maxCordes: 12,
+  maxCordes: 64,           // au-delà, la plus ancienne corde est retirée
+  distanceSaisie: 40,      // px: un pincement à cette distance d'une corde la saisit
+  tensionMin: 150,         // ms: deux pincements plus courts que ça ne créent pas de corde (évite les faux départs)
   boutsDoigts: [8, 12, 16, 20], // index, majeur, annulaire, auriculaire
   gamme: [0, 2, 4, 7, 9],  // pentatonique majeure: tout sonne bien ensemble
   noteBase: 48,            // do3 en MIDI
@@ -28,6 +31,7 @@ let derniereMainVue = -9999;
 let mains = {};            // clé: 'Left' | 'Right' | 'souris'
 let cordes = [];
 let afficherCamera = true;
+let tension = null;        // corde en cours de tension entre deux pincements: { a, b, depuis }
 
 // ---------- p5 ----------
 
@@ -49,11 +53,14 @@ function draw() {
   const maintenant = millis();
   const mainsVisibles = maintenant - derniereMainVue < 800;
   if (!mainsVisibles) majSouris();
-  else delete mains.souris;
+  else if (mains.souris) { relacherSaisie(mains.souris); delete mains.souris; }
 
+  gererPincements(maintenant);
   for (const cle of Object.keys(mains)) majMain(mains[cle], maintenant);
+  for (const cle of Object.keys(mains)) mains[cle].pincePrec = mains[cle].pince;
 
   for (const c of cordes) dessinerCorde(c, maintenant);
+  dessinerTension();
   for (const cle of Object.keys(mains)) dessinerMain(mains[cle]);
   dessinerHUD(mainsVisibles);
 }
@@ -86,11 +93,11 @@ function ecranAccueil() {
   noStroke();
   textAlign(CENTER, CENTER);
   textSize(28);
-  text('Harpe de la main', width / 2, height / 2 - 30);
+  text('Harpe', width / 2, height / 2 - 30);
   textSize(15);
   fill(160);
   text('Clique pour activer le son et la caméra', width / 2, height / 2 + 14);
-  text('(sans caméra, la souris fonctionne: clic = pincement)', width / 2, height / 2 + 38);
+  text('(sans caméra, la souris fonctionne: clic-glisser = tendre une corde)', width / 2, height / 2 + 38);
 }
 
 // ---------- caméra et détection ----------
@@ -147,6 +154,7 @@ function detecterMains() {
   for (const cle of Object.keys(mains)) {
     if (cle !== 'souris' && !vus.has(cle)) {
       terminerTrace(mains[cle]);
+      relacherSaisie(mains[cle]);
       delete mains[cle];
     }
   }
@@ -183,13 +191,16 @@ function mettreAJourMain(cle, pointeur, bouts, ratio) {
 }
 
 function majMain(h, maintenant) {
-  // début, suite, fin du tracé
-  if (h.pince && !h.pincePrec) h.trace = [{ x: h.pointeur.x, y: h.pointeur.y }];
-  if (h.pince) {
-    const dernier = h.trace[h.trace.length - 1];
-    if (!dernier || dist(dernier.x, dernier.y, h.pointeur.x, h.pointeur.y) > 4) h.trace.push({ x: h.pointeur.x, y: h.pointeur.y });
+  // à la souris seulement: clic-glisser = une corde entre le point de départ et le point d'arrivée
+  // (avec les mains, la corde se tend entre deux pincements, voir gererPincements)
+  if (h.souris && !h.saisie) {
+    if (h.pince && !h.pincePrec) h.trace = [{ x: h.pointeur.x, y: h.pointeur.y }];
+    if (h.pince && h.trace.length) {
+      const dernier = h.trace[h.trace.length - 1];
+      if (dist(dernier.x, dernier.y, h.pointeur.x, h.pointeur.y) > 4) h.trace.push({ x: h.pointeur.x, y: h.pointeur.y });
+    }
+    if (!h.pince && h.pincePrec) terminerTrace(h);
   }
-  if (!h.pince && h.pincePrec) terminerTrace(h);
 
   // pincer les cordes avec les bouts de doigts (jamais pendant un pincement)
   if (!h.pince) {
@@ -208,16 +219,75 @@ function majMain(h, maintenant) {
 
   // mémoriser l'état pour la prochaine image (draw tourne plus vite que la caméra)
   h.precBouts = h.bouts.map(b => ({ x: b.x, y: b.y }));
-  h.pincePrec = h.pince;
 }
 
 function terminerTrace(h) {
-  if (h.trace.length > 2) {
+  if (h.trace.length >= 2) {
     const a = h.trace[0], b = h.trace[h.trace.length - 1];
-    if (dist(a.x, a.y, b.x, b.y) >= REGLAGES.longueurMin) creerCorde(h.trace);
+    if (dist(a.x, a.y, b.x, b.y) >= REGLAGES.longueurMin) creerCorde([a, b]);
   }
   h.trace = [];
   h.pince = false;
+}
+
+// ---------- pincements: tendre une corde à deux mains, tirer une corde à une main ----------
+
+function projectionSurCorde(c, p) {
+  const dx = c.b.x - c.a.x, dy = c.b.y - c.a.y;
+  const l2 = dx * dx + dy * dy || 1;
+  const u = constrain(((p.x - c.a.x) * dx + (p.y - c.a.y) * dy) / l2, 0, 1);
+  return { u, x: c.a.x + dx * u, y: c.a.y + dy * u };
+}
+
+function cordeProche(p) {
+  let meilleure = null, dmin = REGLAGES.distanceSaisie;
+  for (const c of cordes) {
+    const q = projectionSurCorde(c, p);
+    const d = dist(p.x, p.y, q.x, q.y);
+    if (d < dmin) { dmin = d; meilleure = c; }
+  }
+  return meilleure;
+}
+
+function gererPincements(maintenant) {
+  const toutes = Object.values(mains);
+  const reelles = toutes.filter(h => !h.souris);
+
+  // 1. un pincement d'une seule main, près d'une corde, la saisit; au relâchement elle vibre
+  for (const h of toutes) {
+    if (h.pince && !h.pincePrec && !h.saisie) {
+      const autrePince = toutes.some(o => o !== h && o.pince);
+      const c = autrePince ? null : cordeProche(h.pointeur);
+      if (c) {
+        h.saisie = c;
+        c.tire = h.pointeur;
+      }
+    }
+    if (h.saisie && !h.pince) relacherSaisie(h);
+  }
+
+  // 2. deux mains qui pincent: une corde se tend entre les deux pincements
+  const libres = reelles.filter(h => h.pince && !h.saisie).sort((m, n) => m.pointeur.x - n.pointeur.x);
+  if (libres.length === 2) {
+    const a = { x: libres[0].pointeur.x, y: libres[0].pointeur.y };
+    const b = { x: libres[1].pointeur.x, y: libres[1].pointeur.y };
+    tension = { a, b, depuis: tension ? tension.depuis : maintenant };
+  } else if (tension) {
+    // un des deux pincements est relâché: la corde est fixée là où elle était tendue
+    const { a, b, depuis } = tension;
+    if (maintenant - depuis >= REGLAGES.tensionMin && dist(a.x, a.y, b.x, b.y) >= REGLAGES.longueurMin) creerCorde([a, b]);
+    tension = null;
+  }
+}
+
+function relacherSaisie(h) {
+  const c = h.saisie;
+  if (!c) return;
+  const q = projectionSurCorde(c, h.pointeur);
+  const ecart = dist(h.pointeur.x, h.pointeur.y, q.x, q.y);
+  c.tire = null;
+  pincer(c, constrain(map(ecart, 5, 120, 0.3, 1), 0.3, 1));
+  h.saisie = null;
 }
 
 // ---------- cordes ----------
@@ -291,7 +361,16 @@ function dessinerCorde(c, maintenant) {
     const x = lerp(p.x, lerp(c.a.x, c.b.x, t), morph);
     const y = lerp(p.y, lerp(c.a.y, c.b.y, t), morph);
     const v = vibAmp * Math.sin(Math.PI * t) * Math.sin((maintenant - c.vibDepuis) * 0.06 + t * 2);
-    return { x: x + (nx / nl) * v, y: y + (ny / nl) * v };
+    let tx = 0, ty = 0;
+    if (c.tire) {
+      // corde tirée: elle suit le pincement, ancrée à ses deux bouts
+      const q = projectionSurCorde(c, c.tire);
+      const u = constrain(q.u, 0.1, 0.9);
+      const poids = t < u ? t / u : (1 - t) / (1 - u);
+      tx = (c.tire.x - q.x) * poids;
+      ty = (c.tire.y - q.y) * poids;
+    }
+    return { x: x + (nx / nl) * v + tx, y: y + (ny / nl) * v + ty };
   });
 
   colorMode(HSB, 360, 100, 100, 100);
@@ -317,13 +396,26 @@ function tracerPolyligne(pts) {
 
 // ---------- affichage des mains ----------
 
+function dessinerTension() {
+  if (!tension) return;
+  const { a, b } = tension;
+  noFill();
+  stroke(255, 200);
+  strokeWeight(2);
+  line(a.x, a.y, b.x, b.y);
+  noStroke();
+  fill(255, 220);
+  circle(a.x, a.y, 8);
+  circle(b.x, b.y, 8);
+}
+
 function dessinerMain(h) {
-  // trait en cours
+  // trait en cours (souris seulement)
   if (h.pince && h.trace.length > 1) {
     noFill();
     stroke(255, 200);
     strokeWeight(2);
-    tracerPolyligne(h.trace);
+    line(h.trace[0].x, h.trace[0].y, h.pointeur.x, h.pointeur.y);
   }
   // bouts des doigts (seulement quand la main ne pince pas)
   noStroke();
@@ -344,8 +436,8 @@ function dessinerHUD(mainsVisibles) {
   fill(255, 110);
   textAlign(LEFT, TOP);
   textSize(13);
-  let msg = mainsVisibles ? 'Pince pouce + index pour tracer, balaie avec les doigts pour jouer'
-                          : 'Aucune main vue, mode souris (clic = pincement)';
+  let msg = mainsVisibles ? 'Pince des deux mains pour tendre une corde, balaie avec les doigts ou pince une corde pour la jouer'
+                          : 'Aucune main vue, mode souris (clic-glisser = tendre une corde)';
   if (window.erreurDetecteur) msg = 'Détecteur: ' + window.erreurDetecteur;
   else if (!window.detecteurMains) msg = 'Chargement du détecteur de mains...';
   text(msg, 16, 14);

@@ -1,6 +1,6 @@
-# Harpe de la main (prototype interactif)
+# Harpe (prototype interactif)
 
-Tu pinces pouce + index dans l'air pour tracer une ligne. Au relâchement, la ligne se tend en corde et reçoit une note. Tu la fais vibrer en passant un doigt à travers.
+Tu pinces pouce + index des deux mains: une corde se tend entre tes deux pincements. Quand tu relâches l'un des deux, la corde est fixée et reçoit une note. Ensuite tu la joues en passant un doigt à travers, ou d'une seule main en la pinçant, en la tirant puis en la relâchant.
 
 ## Lancer
 
@@ -9,7 +9,7 @@ Tu pinces pouce + index dans l'air pour tracer une ligne. Au relâchement, la li
 3. Cliquer pour activer le son et la caméra, autoriser la caméra
 4. Optionnel, pour travailler hors ligne: `sh telecharger-modele.sh` (une fois, depuis ce dossier). Sans ce fichier, le modèle de main est téléchargé depuis Google au chargement.
 
-Sans caméra ou sans main visible, la souris prend le relais: clic maintenu = pincement, déplacement sans clic = doigt qui pince la corde. Pratique pour développer sans lever le bras.
+Sans caméra ou sans main visible, la souris prend le relais: clic-glisser = tendre une corde, clic près d'une corde = la tirer, déplacement sans clic = doigt qui pince la corde. Pratique pour développer sans lever le bras.
 
 Touches: `c` efface, Retour arrière annule la dernière corde, `v` cache la caméra.
 
@@ -26,7 +26,9 @@ Pourquoi pas ml5.js (handPose)? C'est plus simple à écrire, mais ça charge se
 ## Comment ça marche (pour pouvoir l'expliquer)
 
 - **Pincement**: distance pouce-index divisée par la taille de la paume. Deux seuils (0,30 pour pincer, 0,45 pour relâcher) évitent que le trait clignote à la limite.
-- **Corde**: le trait est réduit à ses deux bouts, mais il garde sa forme 450 ms avant de se tendre. La hauteur de la note dépend de la longueur (longue = grave), sur une gamme pentatonique pour que tout sonne bien.
+- **Tendre**: deux mains qui pincent en même temps donnent une ligne provisoire entre les deux pincements. Si l'un des deux est relâché après au moins 150 ms (`tensionMin`), la ligne devient une corde. Un seul pincement dans le vide ne fait rien.
+- **Tirer**: un pincement d'une seule main à moins de 40 px d'une corde (`distanceSaisie`) la saisit. Elle suit la main, puis vibre au relâchement. Plus on la tire, plus elle sonne fort.
+- **Corde**: la hauteur de la note dépend de la longueur (longue = grave), sur une gamme pentatonique pour que tout sonne bien.
 - **Pincer**: on teste si le déplacement d'un bout de doigt entre deux images croise le segment de la corde. La vitesse du doigt donne le volume.
 - **Réglages**: tout est dans l'objet `REGLAGES` en haut de `sketch.js`.
 
