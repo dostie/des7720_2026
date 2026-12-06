@@ -9,7 +9,7 @@ Repo d'expérimentations p5.js pour le cours DES7720 (UQAM, DESS design d'expér
 - `experiences/cours_N/`: exercices fournis par Junior (p5.js par CDN 1.11.11, README de démo). Ne pas les réécrire ni les uniformiser: l'étudiant les travaille avec des commits par étape.
 - `experiences/exp-XX_nom/`: expériences de l'étudiant, créées avec `npm run nouvelle -- XX nom`. Modèle dans `experiences/_modele/`.
 - `libs/`: p5.js 1.11.13 et p5.sound en local. Pas de CDN, pas de build, HTML + `sketch.js` simples.
-- `journal/`: un fichier par séance de cours (`AAAA-MM-JJ_cours-N.md`, modèle `_modele-cours.md`) et un par expérimentation personnelle (`AAAA-MM-JJ_exp-nom.md`, modèle `_modele-experimentation.md`). `npm run timeline` génère `journal/index.json`, la liste affichée par `journal.html`.
+- `journal/`: un fichier par séance de cours (`AAAA-MM-JJ_cours-N.md`, modèle `_modele-cours.md`) un par expérimentation personnelle (`AAAA-MM-JJ_exp-nom.md`, modèle `_modele-experimentation.md`) et une synthèse par semaine (`AAAA-MM-JJ_semaine-N.md`, modèle `_modele-semaine.md`). `npm run timeline` génère `journal/index.json`, la liste affichée par `journal.html`.
 - `projet/`: prototype vidéo, prototype interactif final, tests.
 - `processus/`: matériau du bilan réflexif.
 - `docs/`: plan de cours, calendrier, évaluation, conventions.
