@@ -25,7 +25,9 @@ Thème de la partie 2: **le code comme matière**. Le code (p5.js) sert à fabri
 | 2026-11-16 | cours 1 | [exercice 2, dessiner avec une photo](experiences/cours_1/exercice_2.html) |  |
 | 2026-11-16 | cours 1 | [exp-00 prise en main](experiences/exp-00_prise-en-main/) | Test d'installation. Si on voit un cercle blanc qui suit la souris, un point orange qui traverse l'écran et une ligne de texte avec la ve... |
 | 2026-11-23 | cours 2 | [exercice 3, conditions, animations et sons](experiences/cours_2/exercice_3.html) |  |
+| 2026-11-30 | cours 3 | [exercice 4, délais et boucles](experiences/cours_3/) |  |
 | 2026-11-30 | cours 3 | [exp-01 friction](experiences/exp-01_friction/) |  |
+| 2026-12-06 | projet | [harpe de la main, prototype interactif](projet/02_interactif/) |  |
 <!-- INDEX:FIN -->
 
 ## Jalons

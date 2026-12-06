@@ -28,6 +28,13 @@
         { "nom": "exercice 4, délais et boucles", "lien": "experiences/cours_3/" },
         { "nom": "exp-01 friction", "lien": "experiences/exp-01_friction/" }
       ]
+    },
+    {
+      "date": "2026-12-06",
+      "groupe": "projet",
+      "items": [
+        { "nom": "harpe de la main, prototype interactif", "lien": "projet/02_interactif/" }
+      ]
     }
   ]
 }
