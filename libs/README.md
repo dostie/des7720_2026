@@ -6,4 +6,4 @@ Bibliothèques copiées localement pour travailler hors ligne, sans CDN ni insta
 - p5.js 2.x existe (changements: `setup` asynchrone, nouvelles API). Ne pas mélanger les deux dans une même expérience.
 
 Pour changer de version: remplacer ces fichiers et noter le changement dans le journal.
-- `mediapipe/`: MediaPipe Tasks Vision **1.3.0** (détection des mains), utilisé par `experiences/exp-02_viewfinder/` et `experiences/exp-03_harpe/`. Le modèle `hand_landmarker.task` n'est pas versionné: `sh telecharger-modele.sh` depuis ce projet.
+- `mediapipe/`: MediaPipe Tasks Vision **1.3.0** (détection des mains et du visage), utilisé par `experiences/exp-02_viewfinder/`, `experiences/exp-03_harpe/` (mains) et `experiences/exp-04_voyeur/` (visage et iris). Les modèles `hand_landmarker.task` et `face_landmarker.task` ne sont pas versionnés: `sh telecharger-modele.sh` depuis le projet concerné.

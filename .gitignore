@@ -28,3 +28,6 @@ secrets*
 
 # Photos originales (visages, localisation GPS): garder seulement les versions floutées
 journal/media/originaux/
+
+# Modèles MediaPipe (téléchargés avec telecharger-modele.sh)
+libs/mediapipe/*.task
