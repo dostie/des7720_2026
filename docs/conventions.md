@@ -17,7 +17,10 @@ Effet: l'interaction semble hésiter, les gens cliquent deux fois.
 Dossier `experiences/exp-XX_nom-court/` avec `index.html`, `sketch.js`, `README.md` (modèle dans `experiences/_modele/`).
 
 ## Journal
-Un fichier par séance dans `journal/`, nommé `AAAA-MM-JJ_cours-N.md`, d'après `journal/_modele.md`.
+Deux types d'entrées dans `journal/`:
+- Séance de cours: `AAAA-MM-JJ_cours-N.md`, d'après `journal/_modele-cours.md`. L'en-tête (page du cours, thème, tutoriel, présentation) suit la semaine de Junior.
+- Expérimentation personnelle entre les cours: `AAAA-MM-JJ_exp-nom.md`, d'après `journal/_modele-experimentation.md`.
+`npm run timeline` met à jour `journal/index.json`, la liste de tous les journaux (page `journal.html`).
 
 ## Exercices de Junior
 - Dossier `experiences/cours_N/`, copié tel que fourni par Junior (ses `README.md`, `index.html`, `css/`, `js/`, `assets/`).

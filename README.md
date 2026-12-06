@@ -8,7 +8,7 @@ Thème de la partie 2: **le code comme matière**. Le code (p5.js) sert à fabri
 
 | Dossier | Contenu |
 |---|---|
-| `journal/` | Un fichier par séance (intention, changements, effets, accidents, prochaine piste) |
+| `journal/` | Un fichier par séance de cours et par expérimentation personnelle (intention, changements, effets, accidents, prochaine piste), liste de tous les journaux dans `journal.html` |
 | `experiences/` | Les expérimentations p5.js: un dossier par expérience (`exp-XX_nom/`, avec son README) et un dossier par cours (`cours_N/`) pour les exercices donnés par Junior, gardés tels que fournis puis travaillés avec des commits |
 | `projet/01_video/` | Prototype vidéo (10 %) |
 | `projet/02_interactif/` | Prototype interactif final (20 %) |
