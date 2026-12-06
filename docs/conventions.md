@@ -20,6 +20,7 @@ Dossier `experiences/exp-XX_nom-court/` avec `index.html`, `sketch.js`, `README.
 Deux types d'entrées dans `journal/`:
 - Séance de cours: `AAAA-MM-JJ_cours-N.md`, d'après `journal/_modele-cours.md`. L'en-tête (page du cours, thème, tutoriel, présentation) suit la semaine de Junior.
 - Expérimentation personnelle entre les cours: `AAAA-MM-JJ_exp-nom.md`, d'après `journal/_modele-experimentation.md`.
+- Synthèse de la semaine: `AAAA-MM-JJ_semaine-N.md` (la date du cours de la semaine, N = numéro du cours), d'après `journal/_modele-semaine.md`. Elle synthétise tous les journaux de la semaine; `npm run timeline` en liste automatiquement les entrées.
 `npm run timeline` met à jour `journal/index.json`, la liste de tous les journaux (page `journal.html`).
 
 ## Exercices de Junior
