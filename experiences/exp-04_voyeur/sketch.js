@@ -8,6 +8,16 @@
 // Le regard vient de la caméra (iris + orientation de la tête, calibrés sur 5 points).
 // La souris reste le repli: elle joue le regard tant que la caméra n'est pas calibrée (touche m pour la forcer).
 
+// Version affichée dans l'aide (touche a). À mettre à jour à chaque changement, avec les mêmes numéros que le README et le journal.
+// Le build (date et heure) se lit tout seul: c'est la date de modification de sketch.js.
+const VERSION = {
+  numero: 'v3.2',
+  modifs: [
+    'flou désactivé pour l\'instant (flou: 0)',
+    'ce qui est révélé reste révélé 3 fois plus longtemps (traine: 10,5 s)'
+  ]
+};
+
 const REGLAGES = {
   media: 'assets/image.jpg', // image ou film (.mp4, .webm, .mov) déposé dans ce dossier
   tuile: 56,                 // px: taille cible d'une tuile (la grille s'ajuste pour remplir l'écran)
@@ -16,12 +26,12 @@ const REGLAGES = {
   rayonFlou: 0.35,           // 0 à 1: à quel point le bord du regard est irrégulier
   dureeBascule: 950,         // ms: durée d'un demi-tour de tuile (adouci au début et à la fin)
   delaiOuverture: 450,       // ms de regard soutenu sur une tuile avant qu'elle s'ouvre (un regard qui ne fait que passer n'ouvre rien)
-  traine: 3500,              // ms: une tuile qui n'est plus regardée se referme après ce temps
-  alea: 1500,                // ms: variation aléatoire du moment de fermeture (traîne plus organique)
+  traine: 10500,             // ms: une tuile qui n'est plus regardée se referme après ce temps (ce qui est révélé reste révélé longtemps)
+  alea: 4500,                // ms: variation aléatoire du moment de fermeture (traîne plus organique)
   lissage: 0.35,             // 0 = très lissé, 1 = brut (pour la souris)
 
   // l'image révélée: sans joints entre les tuiles, nette près du regard, floue à la périphérie
-  flou: 20,                  // px: rayon du flou de la périphérie (0 = pas de flou). Fait maison, fonctionne dans Safari aussi
+  flou: 0,                   // px: rayon du flou de la périphérie, 0 = désactivé (20 donnait un flou léger, jugé désagréable pour l'instant)
   echelleFlou: 4,            // le flou est calculé sur une image réduite de ce facteur (plus grand = plus rapide, plus doux)
   netRayon: 1.6,             // en tuiles: zone parfaitement nette autour du regard
   netTransition: 2.4,        // en tuiles: largeur de la transition du net vers le flou
@@ -215,6 +225,27 @@ function lisserRegard(prec, nouveau, dtMs, r) {
   return { x: prec.x + dx, y: prec.y + dy };
 }
 
+// ---------- version et build ----------
+
+// '2026-12-06 18:42' (heure locale) à partir d'une date.
+function formaterBuild(d) {
+  const p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+let buildInfo = '';
+async function lireBuild() {
+  try {
+    const r = await fetch('sketch.js', { method: 'HEAD', cache: 'no-store' });
+    const d = r.headers.get('Last-Modified');
+    const date = d ? new Date(d) : new Date(document.lastModified);
+    if (!isNaN(date)) buildInfo = formaterBuild(date);
+  } catch (e) {
+    const date = new Date(document.lastModified);
+    if (!isNaN(date)) buildInfo = formaterBuild(date);
+  }
+}
+
 // ---------- p5 ----------
 
 let grille = null;
@@ -251,6 +282,7 @@ function setup() {
   textFont('Helvetica Neue, Helvetica, Arial, sans-serif');
   chargerMedia();
   reconstruire();
+  lireBuild();
 }
 
 function windowResized() {
@@ -591,6 +623,15 @@ function dessinerAides(maintenant, regardeCamera) {
   textSize(13);
   if (msg) text(msg, 16, 14);
   text('a: aides   f: plein écran   v: aperçu caméra   k: choisir la caméra   c: recalibrer   m: souris', 16, 34);
+
+  // version, build et modifications de cette version, en bas à gauche
+  textAlign(LEFT, BOTTOM);
+  textSize(12);
+  const lignes = ['Voyeur ' + VERSION.numero + (buildInfo ? '   build ' + buildInfo : '')].concat(VERSION.modifs.map(m => '+ ' + m));
+  lignes.forEach((l, i) => {
+    fill(255, i === 0 ? 150 : 90);
+    text(l, 16, height - 14 - (lignes.length - 1 - i) * 18);
+  });
 }
 
 // ---------- faces des tuiles ----------
