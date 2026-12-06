@@ -11,10 +11,10 @@
 // Version affichée dans l'aide (touche a). À mettre à jour à chaque changement, avec les mêmes numéros que le README et le journal.
 // Le build (date et heure) se lit tout seul: c'est la date de modification de sketch.js.
 const VERSION = {
-  numero: 'v3.2',
+  numero: 'v4',
   modifs: [
-    'flou désactivé pour l\'instant (flou: 0)',
-    'ce qui est révélé reste révélé 3 fois plus longtemps (traine: 10,5 s)'
+    'deux états selon le capteur: regard (ouverture 250 ms, traîne 20 s) et souris (450 ms, 10,5 s)',
+    'le mode actif est affiché dans l\'aide'
   ]
 };
 
@@ -25,9 +25,6 @@ const REGLAGES = {
   rayon: 3,                  // en tuiles: étendue du regard
   rayonFlou: 0.35,           // 0 à 1: à quel point le bord du regard est irrégulier
   dureeBascule: 950,         // ms: durée d'un demi-tour de tuile (adouci au début et à la fin)
-  delaiOuverture: 450,       // ms de regard soutenu sur une tuile avant qu'elle s'ouvre (un regard qui ne fait que passer n'ouvre rien)
-  traine: 10500,             // ms: une tuile qui n'est plus regardée se referme après ce temps (ce qui est révélé reste révélé longtemps)
-  alea: 4500,                // ms: variation aléatoire du moment de fermeture (traîne plus organique)
   lissage: 0.35,             // 0 = très lissé, 1 = brut (pour la souris)
 
   // l'image révélée: sans joints entre les tuiles, nette près du regard, floue à la périphérie
@@ -51,6 +48,22 @@ const REGLAGES = {
   clignement: 0.2,           // rapport paupières/largeur de l'œil sous lequel on ignore la mesure
   delaiVisagePerdu: 300,     // ms sans visage avant que le regard disparaisse
   clicAjuste: true           // un clic pendant que tu regardes la souris affine la calibration
+};
+
+// Le rythme dépend du capteur: la souris est précise et sans effort, le regard est imprécis et fatigue l'œil.
+// Avec le regard, un coup d'œil doit suffire à ouvrir, et ce qui est révélé reste très longtemps.
+// Avec la souris, balayer ne coûte rien: le rythme peut être plus serré. Chaque mode écrase les réglages communs ci-dessus.
+const MODES = {
+  regard: {
+    delaiOuverture: 250,     // ms de regard soutenu sur une tuile avant qu'elle s'ouvre (un regard qui ne fait que passer n'ouvre rien)
+    traine: 20000,           // ms: une tuile qui n'est plus regardée se referme après ce temps
+    alea: 6000               // ms: variation aléatoire du moment de fermeture (traîne plus organique)
+  },
+  souris: {
+    delaiOuverture: 450,
+    traine: 10500,
+    alea: 4500
+  }
 };
 
 // ---------- logique des tuiles (sans p5, pour pouvoir la tester) ----------
@@ -271,6 +284,7 @@ let modele = null;           // ajustement caméra -> écran
 let echantillons = [];       // points de calibration, puis clics qui affinent
 let calibration = null;      // { i, debut, mesures, points } pendant la calibration
 let forceSouris = false;
+let modeActif = 'souris';    // 'regard' (caméra calibrée) ou 'souris': choisit le bloc de MODES
 let cameras = [];            // caméras disponibles: [{ id, nom }]
 let cameraId = null;         // caméra utilisée
 let menuCamera = false;      // le choix de caméra est affiché
@@ -327,7 +341,8 @@ function draw() {
     const cible = { x: mouseX, y: mouseY };
     regard = regard ? { x: lerp(regard.x, cible.x, REGLAGES.lissage), y: lerp(regard.y, cible.y, REGLAGES.lissage) } : cible;
   }
-  majTuiles(grille, regard, maintenant, dt, REGLAGES);
+  modeActif = regardeCamera ? 'regard' : 'souris';
+  majTuiles(grille, regard, maintenant, dt, Object.assign({}, REGLAGES, MODES[modeActif]));
 
   // 1. toutes les faces avant d'un coup, 2. seulement les tuiles qui bougent ou qui montrent l'envers
   image(facade, 0, 0);
@@ -623,6 +638,8 @@ function dessinerAides(maintenant, regardeCamera) {
   textSize(13);
   if (msg) text(msg, 16, 14);
   text('a: aides   f: plein écran   v: aperçu caméra   k: choisir la caméra   c: recalibrer   m: souris', 16, 34);
+  const m = MODES[modeActif];
+  text('Mode ' + modeActif + ': ouverture après ' + m.delaiOuverture + ' ms, traîne ' + (m.traine / 1000).toFixed(1).replace('.0', '') + ' s', 16, 54);
 
   // version, build et modifications de cette version, en bas à gauche
   textAlign(LEFT, BOTTOM);
