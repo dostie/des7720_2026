@@ -11,7 +11,7 @@ Canvas plein écran, responsive. Détection des mains. Fond noir. Quand on pose 
 - Le monde reste fixe derrière le noir: bouger le cadre révèle une autre partie de l'image, comme un viseur.
 - Retour visuel: un anneau suit chaque main et se referme quand on pince; un coin à portée ou tenu s'entoure; les repères du cadre grandissent pendant la pose.
 - Souris (sans caméra ou en complément): glisser dans le vide = nouveau cadre, glisser dedans = déplacer, glisser un coin = étirer, double-clic ou `Échap` = effacer.
-- Le fichier à afficher se règle dans `REGLAGES.media` de `sketch.js`: une image ou un film (.mp4, .webm, .mov) déposé dans ce dossier, par exemple `assets/image.jpg`. S'il n'existe pas, une image générée prend sa place.
+- Le fichier à afficher se règle dans `REGLAGES.media` de `sketch.js`: une image ou un film (.mp4, .webm, .mov) déposé dans ce dossier, par exemple `assets/image.jpg`. Pour l'instant, `assets/image.jpg` est une photo de terrasses de montagne prise au Vietnam (réduite à 2400 px de large, métadonnées retirées), en attendant un film. S'il n'existe pas, une image générée prend sa place.
 - Touches: `a` aides, `v` caméra en transparence, `f` plein écran, `x` ou `Échap` effacer.
 - Seuils à ajuster selon ta main: `angleLMin`, `angleLMax`, `opposition`, `doigtsReplies`, `delaiPose`, `stabilite`, `pincementOn`, `pincementOff`, `rayonCoin`, `balayageLargeur`.
 
