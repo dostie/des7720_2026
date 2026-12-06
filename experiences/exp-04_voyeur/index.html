@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>exp-04, Voyeur</title>
+  <style>
+    html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
+    canvas { display: block; }
+  </style>
+  <script src="../../libs/p5.min.js"></script>
+
+  <!-- Détection du visage et des iris: MediaPipe Tasks Vision 1.3.0, copié localement dans ../../libs/mediapipe/ -->
+  <script type="module">
+    import { FilesetResolver, FaceLandmarker } from '../../libs/mediapipe/vision_bundle.mjs';
+
+    // Modèle local d'abord (voir telecharger-modele.sh), sinon repli sur le serveur de Google.
+    const MODELES = [
+      '../../libs/mediapipe/face_landmarker.task',
+      'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'
+    ];
+
+    async function init() {
+      try {
+        const fileset = await FilesetResolver.forVisionTasks('../../libs/mediapipe/wasm');
+        for (const delegate of ['GPU', 'CPU']) {
+          for (const modele of MODELES) {
+            try {
+              window.detecteurVisage = await FaceLandmarker.createFromOptions(fileset, {
+                baseOptions: { modelAssetPath: modele, delegate },
+                runningMode: 'VIDEO',
+                numFaces: 1,
+                minFaceDetectionConfidence: 0.5,
+                minFacePresenceConfidence: 0.5,
+                minTrackingConfidence: 0.5
+              });
+              console.log('Détecteur de visage prêt:', modele, delegate);
+              return;
+            } catch (e) {
+              console.warn('Essai échoué:', modele, delegate, e);
+            }
+          }
+        }
+        window.erreurDetecteur = 'Modèle introuvable (lancer telecharger-modele.sh ou vérifier le réseau)';
+      } catch (e) {
+        window.erreurDetecteur = String(e);
+      }
+    }
+    init();
+  </script>
+
+  <script src="sketch.js"></script>
+</head>
+<body></body>
+</html>
