@@ -39,7 +39,8 @@
       "items": [
         { "nom": "exercice 4 complété, délais et boucles", "lien": "experiences/cours_3_complete/" },
         { "nom": "exercice 5, une fonction par état", "lien": "experiences/cours_4/" },
-        { "nom": "exp-05 store", "lien": "experiences/exp-05_store/" }
+        { "nom": "exp-05 store", "lien": "experiences/exp-05_store/" },
+        { "nom": "exp-06 store vertical", "lien": "experiences/exp-06_store-vertical/" }
       ]
     },
     {
