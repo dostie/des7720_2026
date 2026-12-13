@@ -32,9 +32,11 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 | v2 | Séquence écrite: 4 couleurs, un clip, 14 images (24 placeholders), puis la place du visage | | |
 | v3 | Caméra dès l'ouverture, capture discrète du visage en mémoire, moins de balayages par contenu (1 à 2), le store se referme seul après 1,5 s | | |
 | v4 | Lattes reliées entre elles (couplage, un doigt agit sur 3 lattes), fin du balayage quand les lattes cessent de basculer, fermeture toujours sur la même face | | |
+| v5 | Un balayage est une traversée complète du cadre (haut vers bas ou l'inverse); à l'arrivée tout le store finit de basculer; ouvrir puis fermer alternent et l'image change à la fermeture; photo du visage sans bras dans l'image, fond flouté, visage net | | |
 
 ## Accidents et surprises
 - v3, vu sur une capture d'écran: après le rouge et le bleu, plus rien ne changeait pendant 40 s. Les mains vues par la caméra prolongeaient le balayage sans fin, donc rien n'était compté et le store ne se refermait jamais seul. Les lattes bougeaient aussi chacune pour soi, en bandes irrégulières. Corrigé en v4.
+- v4, vu sur une capture: souris et bras étaient frustrants, car chaque latte devait être touchée une à une et un balayage partiel changeait quand même l'image. Le portrait contenait aussi un bras levé et la pièce en désordre derrière. Corrigé en v5: le geste se compte seulement quand il traverse le cadre, et le portrait ne se prend que sans main ni mouvement dans l'image.
 
 ## Prochaine piste
 - Clips vidéo et script des médias.
