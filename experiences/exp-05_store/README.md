@@ -10,6 +10,8 @@ Calibrage du rythme (surprise, anticipation, friction): les premiers contenus ch
 - Au départ tout est fermé: une fente de lumière filtre entre les lattes (`plafond`) et le titre est imprimé sur la face avant. Il s'écrase quand les lattes tournent. Au premier balayage il disparaît pour toujours.
 - **Doigt** (geste lent): chaque latte croisée par le pointeur bascule, l'une après l'autre. **Bras** (geste rapide): un grand trajet rapide fait basculer toute une zone (`bandeBras`) vers le même état, en vague qui part de la hauteur du bras.
 - Un balayage est compté quand un trait fait basculer au moins 3 lattes (doigt) ou déclenche un bras. Le trait finit après 350 ms sans mouvement.
+- **Séquence écrite** (`REGLAGES.sequence`): ce qu'il y a derrière le store suit une partition. Chaque étape est un aplat de couleur, un clip, une image ou le visage, avec son nombre de balayages `n` (un nombre ou une plage `[1, 3]` tirée au hasard) et un `fois` pour la répéter. Par défaut: 4 couleurs (2 balayages chacune), un clip (3), 14 images (1 à 3 balayages), puis le visage. Après la séquence, le store continue avec des images et des clips au hasard.
+- **Le visage** reste derrière le store au moins `tenueVisage` (9 s) après le moment où le store s'est ouvert dessus, même si la personne balaie. Pour l'instant c'est une carte « le visage ici »; la capture vient ensuite.
 - Le contenu derrière change quand le nombre de balayages requis est atteint (`rythme`: de 2 à 7 selon le nombre de contenus déjà vus, plus ou moins 1) et seulement quand le store est refermé. Si la personne le laisse ouvert, il se referme seul après 2,6 s.
 - Les contenus viennent de `medias.json` (images et clips en boucle), dans un ordre mélangé sans répéter le dernier.
 - **Caméra** (un clic l'active, `k` change de caméra, `v` affiche l'aperçu en miroir): le même geste vaut pour la souris, les doigts et le bras.
@@ -25,6 +27,7 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 |---|---|---|---|
 | v0 | Lattes à ressort, fente de lumière, titre STORE, souris (doigt et bras), rythme croissant | | |
 | v1 | Caméra: le bras par le mouvement dans l'image, les doigts par MediaPipe; aperçu avec `v` | | |
+| v2 | Séquence écrite: 4 couleurs, un clip, 14 images (24 placeholders), puis la place du visage | | |
 
 ## Accidents et surprises
 
