@@ -41,6 +41,20 @@
       "titre": "expérimentation: Voyeur",
       "theme": "",
       "fichier": "journal/2026-12-06_exp-voyeur.md"
+    },
+    {
+      "date": "2026-12-07",
+      "type": "cours",
+      "titre": "cours 4",
+      "theme": "Tester une interaction",
+      "fichier": "journal/2026-12-07_cours-04.md"
+    },
+    {
+      "date": "2026-12-14",
+      "type": "cours",
+      "titre": "cours 5",
+      "theme": "Présentation des projets (dernier cours)",
+      "fichier": "journal/2026-12-14_cours-05.md"
     }
   ]
 }
