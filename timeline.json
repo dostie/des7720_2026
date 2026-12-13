@@ -31,6 +31,21 @@
         { "nom": "exp-03 harpe", "lien": "experiences/exp-03_harpe/" },
         { "nom": "exp-04 voyeur", "lien": "experiences/exp-04_voyeur/" }
       ]
+    },
+    {
+      "date": "2026-12-07",
+      "groupe": "cours 4",
+      "journal": "journal/2026-12-07_cours-04.md",
+      "items": [
+        { "nom": "exercice 4 complété, délais et boucles", "lien": "experiences/cours_3_complete/" },
+        { "nom": "exercice 5, une fonction par état", "lien": "experiences/cours_4/" }
+      ]
+    },
+    {
+      "date": "2026-12-14",
+      "groupe": "cours 5",
+      "journal": "journal/2026-12-14_cours-05.md",
+      "items": []
     }
   ]
 }
