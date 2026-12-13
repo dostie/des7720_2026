@@ -6,10 +6,10 @@ Une variante de Voyeur: au lieu du regard, le geste. Un store vénitien plein é
 Calibrage du rythme (surprise, anticipation, friction): les premiers contenus changent après peu de balayages, puis de plus en plus lentement, une fois que la personne a compris la mécanique.
 
 ## Mécanisme
-- Chaque latte a un angle `a` entre -1 et 1: ±1 fermée sur l'une de ses deux faces, 0 de profil (ouverte). Un ressort tire l'angle vers sa cible, avec un léger dépassement.
+- Chaque latte a un angle `a` entre -1 et 1: 1 fermée, 0 de profil (ouverte). Un ressort tire l'angle vers sa cible, avec un léger dépassement. **Les lattes sont reliées** comme par les cordons d'un vrai store (`couplage`): chacune tire ses voisines, donc le store se plie en courbe douce au lieu de faire des bandes indépendantes, et une latte seule ne s'ouvre qu'à moitié. Un doigt agit sur la latte touchée et une voisine de chaque côté (`rayonDoigt`). Les lattes se ferment toujours sur la même face.
 - Au départ tout est fermé: une fente de lumière filtre entre les lattes (`plafond`) et le titre est imprimé sur la face avant. Il s'écrase quand les lattes tournent. Au premier balayage il disparaît pour toujours.
 - **Doigt** (geste lent): chaque latte croisée par le pointeur bascule, l'une après l'autre. **Bras** (geste rapide): un grand trajet rapide fait basculer toute une zone (`bandeBras`) vers le même état, en vague qui part de la hauteur du bras.
-- Un balayage est compté quand un trait fait basculer au moins 3 lattes (doigt) ou déclenche un bras. Le trait finit après 350 ms sans mouvement.
+- Un balayage est compté quand un trait fait basculer au moins 3 fois les lattes (doigt) ou déclenche un bras. **Le trait finit 350 ms après la dernière bascule**, pas après le dernier mouvement: la caméra voit les mains bouger sans arrêt, et un trait mesuré sur le mouvement ne finissait jamais (le store restait ouvert et le contenu ne changeait plus).
 - **Séquence écrite** (`REGLAGES.sequence`): ce qu'il y a derrière le store suit une partition. Chaque étape est un aplat de couleur, un clip, une image ou le visage, avec son nombre de balayages `n` (un nombre ou une plage `[1, 3]` tirée au hasard) et un `fois` pour la répéter. Par défaut: 4 couleurs (1 balayage chacune), un clip (2), 14 images (1 à 2 balayages), puis le visage. Après la séquence, le store continue avec des images et des clips au hasard.
 - **Le visage** est une capture prise discrètement pendant le jeu, en plein cadre et non miroir (comme les autres voient la personne). Toutes les 3 s (`capture.intervalle`), si le visage est bien vu (de face, assez grand, centré, yeux ouverts, immobile), l'image est gardée en mémoire. On garde les 8 meilleures et, à l'arrivée du visage, on choisit la meilleure prise il y a au moins 8 s (`ageMin`), pour que la personne l'ait oubliée. Il reste derrière le store au moins `tenueVisage` (9 s) après le moment où le store s'est ouvert dessus, même si la personne balaie. Sans capture (pas de caméra, accès refusé), l'étape est sautée. Le détecteur de visage (`face_landmarker.task`) ne sert qu'à choisir une bonne image; sans lui, on garde seulement des images où rien ne bouge.
 - **Vie privée:** l'image n'existe qu'en mémoire (un canvas dans la page). Elle n'est jamais enregistrée ni envoyée, et elle est oubliée dès que le visage a été vu ou que la page est fermée. L'aide (`a`) le dit. Le dépôt est public: aucun visage ne doit toucher un fichier.
@@ -31,8 +31,10 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 | v1 | Caméra: le bras par le mouvement dans l'image, les doigts par MediaPipe; aperçu avec `v` | | |
 | v2 | Séquence écrite: 4 couleurs, un clip, 14 images (24 placeholders), puis la place du visage | | |
 | v3 | Caméra dès l'ouverture, capture discrète du visage en mémoire, moins de balayages par contenu (1 à 2), le store se referme seul après 1,5 s | | |
+| v4 | Lattes reliées entre elles (couplage, un doigt agit sur 3 lattes), fin du balayage quand les lattes cessent de basculer, fermeture toujours sur la même face | | |
 
 ## Accidents et surprises
+- v3, vu sur une capture d'écran: après le rouge et le bleu, plus rien ne changeait pendant 40 s. Les mains vues par la caméra prolongeaient le balayage sans fin, donc rien n'était compté et le store ne se refermait jamais seul. Les lattes bougeaient aussi chacune pour soi, en bandes irrégulières. Corrigé en v4.
 
 ## Prochaine piste
 - Clips vidéo et script des médias.
