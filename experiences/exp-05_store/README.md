@@ -36,6 +36,7 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 | v6 | Le premier visage arrive après environ 8 contenus; ensuite des visages au hasard, de plus en plus souvent avec le temps de jeu (10 % à 50 %) | | |
 | v7 | Avec le réseau, environ une image sur trois vient de Picsum (photos Unsplash au hasard, sans clé); sans réseau, seulement les images locales | | |
 | v8 | Les photos en ligne entrent dans le tirage dès qu'elles sont chargées | | |
+| v9 | Avec le réseau, toutes les images viennent de Picsum (une nouvelle photo à chaque fois, réserve de 8 chargées d'avance); sans réseau, les images locales | | |
 
 ## Accidents et surprises
 - v3, vu sur une capture d'écran: après le rouge et le bleu, plus rien ne changeait pendant 40 s. Les mains vues par la caméra prolongeaient le balayage sans fin, donc rien n'était compté et le store ne se refermait jamais seul. Les lattes bougeaient aussi chacune pour soi, en bandes irrégulières. Corrigé en v4.
@@ -46,4 +47,4 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 - Clips vidéo et script des médias.
 
 ## Photos en ligne
-Quand le réseau répond, la page ajoute jusqu'à 12 photos de [Picsum](https://picsum.photos), qui sert des photos d'Unsplash. Elles ne sont pas copiées dans le dépôt, juste affichées. Réglage `enLigne` dans `sketch.js` (`actif: false` pour s'en passer).
+Quand le réseau répond, toutes les images viennent de [Picsum](https://picsum.photos), qui sert des photos d'Unsplash: une nouvelle photo à chaque fois, avec 8 photos chargées d'avance. Les images du dépôt servent sans réseau. Elles ne sont pas copiées dans le dépôt, juste affichées. Réglage `enLigne` dans `sketch.js` (`toujours: false` pour mêler une image locale sur trois, `actif: false` pour s'en passer).
