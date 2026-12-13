@@ -12,10 +12,9 @@
 // Version affichée dans l'aide (touche a). À mettre à jour à chaque changement, avec les mêmes numéros que le README et le journal.
 // Le build (date et heure) se lit tout seul: c'est la date de modification de sketch.js.
 const VERSION = {
-  numero: 'v6',
+  numero: 'v7',
   modifs: [
-    'le premier visage arrive plus tôt (après environ 8 contenus)',
-    'ensuite des visages au hasard entre les images, de plus en plus souvent à mesure que la personne joue'
+    'avec le réseau, environ une image sur trois vient de Picsum (photos Unsplash); sans réseau, seulement les images locales'
   ]
 };
 
@@ -81,6 +80,13 @@ const REGLAGES = {
     calme: 900,              // ms sans main ni mouvement dans l'image avant de prendre une photo (pas de bras en l'air)
     elargir: 1.12,           // le visage net: son contour grossi de ce facteur
     flouFond: 14             // le fond est réduit de ce facteur puis agrandi: plus grand = plus flou
+  },
+  // photos en ligne (Picsum, des photos Unsplash au hasard, sans clé): mêlées aux images locales quand le réseau répond
+  enLigne: {
+    actif: true,             // false = seulement les médias du dépôt
+    part: 0.33,              // part des images qui viennent d'en ligne (0.33 = une sur trois)
+    max: 12,                 // nombre maximal de photos en ligne par session
+    url: 'https://picsum.photos/seed/{graine}/1600/900'
   },
   tenueVisage: 9000,         // ms: le visage reste derrière le store au moins ce temps après avoir été vu, même si on balaie
 
@@ -684,6 +690,21 @@ async function chargerManifeste() {
   } catch (e) {
     console.warn('Manifeste illisible:', e);
   }
+  ajouterEnLigne();
+}
+
+// Sans réseau, ou si une photo ne charge pas, elle reste « pas prête » et n'est jamais montrée.
+function ajouterEnLigne() {
+  const o = REGLAGES.enLigne;
+  if (!o.actif || navigator.onLine === false) return;
+  const locales = medias.filter(m => m.type === 'image').length;
+  const n = Math.min(o.max, Math.round(locales * o.part / (1 - o.part)));
+  const base = Math.random().toString(36).slice(2, 8);
+  for (let i = 0; i < n; i++) {
+    const m = chargerMedia({ type: 'image', fichier: o.url.replace('{graine}', base + i) });
+    m.enLigne = true;
+    medias.push(m);
+  }
 }
 
 function chargerMedia(e) {
@@ -697,6 +718,7 @@ function chargerMedia(e) {
     m.el = v;
   } else {
     const img = new Image();
+    img.referrerPolicy = 'no-referrer';
     img.onload = () => { m.pret = true; };
     img.onerror = () => console.warn('Image illisible:', e.fichier);
     img.src = e.fichier;
@@ -858,7 +880,7 @@ function dessinerAides() {
   text('Balayage: traverser le cadre de haut en bas ou de bas en haut (souris, main ou bras devant la caméra). Chaque balayage ouvre, puis ferme le store.', 16, 34);
   text('Store ' + (etatOuvert ? 'ouvert' : 'fermé') + (balayage ? ' (balayage en cours)' : '') + '   balayages ' + balayages + '   contenu ' + indexContenu + ' (étape ' + Math.min(etape, SEQ.length) + '/' + SEQ.length + ')'
     + '   changement après ' + requis + ' fermeture(s), ' + compte + ' faite(s)', 16, 54);
-  text('Médias chargés: ' + medias.filter(m => m.pret).length + '/' + medias.length, 16, 74);
+  text('Médias chargés: ' + medias.filter(m => m.pret).length + '/' + medias.length + '   en ligne: ' + medias.filter(m => m.enLigne && m.pret).length + '/' + medias.filter(m => m.enLigne).length, 16, 74);
   let cam;
   if (erreurCamera) cam = 'Caméra: ' + erreurCamera;
   else if (!video) cam = 'Caméra: éteinte (clic pour l\'activer)';
