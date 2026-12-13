@@ -33,6 +33,7 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 | v3 | Caméra dès l'ouverture, capture discrète du visage en mémoire, moins de balayages par contenu (1 à 2), le store se referme seul après 1,5 s | | |
 | v4 | Lattes reliées entre elles (couplage, un doigt agit sur 3 lattes), fin du balayage quand les lattes cessent de basculer, fermeture toujours sur la même face | | |
 | v5 | Un balayage est une traversée complète du cadre (haut vers bas ou l'inverse); à l'arrivée tout le store finit de basculer; ouvrir puis fermer alternent et l'image change à la fermeture; photo du visage sans bras dans l'image, fond flouté, visage net | | |
+| v6 | Le premier visage arrive après environ 8 contenus; ensuite des visages au hasard, de plus en plus souvent avec le temps de jeu (10 % à 50 %) | | |
 
 ## Accidents et surprises
 - v3, vu sur une capture d'écran: après le rouge et le bleu, plus rien ne changeait pendant 40 s. Les mains vues par la caméra prolongeaient le balayage sans fin, donc rien n'était compté et le store ne se refermait jamais seul. Les lattes bougeaient aussi chacune pour soi, en bandes irrégulières. Corrigé en v4.
