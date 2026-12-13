@@ -1,29 +1,100 @@
 {
   "medias": [
-    {"fichier": "assets/medias/placeholder-01.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-02.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-03.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-04.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-05.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-06.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-07.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-08.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-09.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-10.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-11.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-12.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-13.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-14.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-15.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-16.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-17.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-18.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-19.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-20.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-21.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-22.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-23.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-24.jpg", "type": "image"},
-    {"fichier": "assets/medias/placeholder-clip-01.webm", "type": "video"}
+    {
+      "fichier": "assets/medias/clip-01.webm",
+      "type": "video"
+    },
+    {
+      "fichier": "assets/medias/clip-02.webm",
+      "type": "video"
+    },
+    {
+      "fichier": "assets/medias/photo-01.jpg",
+      "type": "image"
+    },
+    {
+      "fichier": "assets/medias/photo-02.jpg",
+      "type": "image"
+    },
+    {
+      "fichier": "assets/medias/photo-03.jpg",
+      "type": "image"
+    },
+    {
+      "fichier": "assets/medias/photo-04.jpg",
+      "type": "image"
+    },
+    {
+      "fichier": "assets/medias/photo-05.jpg",
+      "type": "image"
+    },
+    {
+      "fichier": "assets/medias/photo-06.jpg",
+      "type": "image"
+    },
+    {
+      "fichier": "assets/medias/photo-07.jpg",
+      "type": "image"
+    },
+    {
+      "fichier": "assets/medias/photo-08.jpg",
+      "type": "image"
+    },
+    {
+      "fichier": "assets/medias/photo-09.jpg",
+      "type": "image"
+    },
+    {
+      "fichier": "assets/medias/photo-10.jpg",
+      "type": "image"
+    },
+    {
+      "fichier": "assets/medias/photo-11.jpg",
+      "type": "image"
+    },
+    {
+      "fichier": "assets/medias/photo-12.jpg",
+      "type": "image"
+    },
+    {
+      "fichier": "assets/medias/photo-13.jpg",
+      "type": "image"
+    },
+    {
+      "fichier": "assets/medias/photo-14.jpg",
+      "type": "image"
+    },
+    {
+      "fichier": "assets/medias/photo-15.jpg",
+      "type": "image"
+    },
+    {
+      "fichier": "assets/medias/photo-16.jpg",
+      "type": "image"
+    },
+    {
+      "fichier": "assets/medias/photo-17.jpg",
+      "type": "image"
+    },
+    {
+      "fichier": "assets/medias/photo-18.jpg",
+      "type": "image"
+    },
+    {
+      "fichier": "assets/medias/photo-19.jpg",
+      "type": "image"
+    },
+    {
+      "fichier": "assets/medias/photo-20.jpg",
+      "type": "image"
+    },
+    {
+      "fichier": "assets/medias/photo-21.jpg",
+      "type": "image"
+    },
+    {
+      "fichier": "assets/medias/photo-22.jpg",
+      "type": "image"
+    }
   ]
 }

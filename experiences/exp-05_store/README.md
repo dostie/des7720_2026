@@ -29,7 +29,7 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 |---|---|---|---|
 | v0 | Lattes à ressort, fente de lumière, titre STORE, souris (doigt et bras), rythme croissant | | |
 | v1 | Caméra: le bras par le mouvement dans l'image, les doigts par MediaPipe; aperçu avec `v` | | |
-| v2 | Séquence écrite: 4 couleurs, un clip, 14 images (24 placeholders), puis la place du visage | | |
+| v2 | Séquence écrite: 4 couleurs, un clip, 14 images (24 placeholders; remplacés en v10 par 22 photos et 2 clips à toi), puis la place du visage | | |
 | v3 | Caméra dès l'ouverture, capture discrète du visage en mémoire, moins de balayages par contenu (1 à 2), le store se referme seul après 1,5 s | | |
 | v4 | Lattes reliées entre elles (couplage, un doigt agit sur 3 lattes), fin du balayage quand les lattes cessent de basculer, fermeture toujours sur la même face | | |
 | v5 | Un balayage est une traversée complète du cadre (haut vers bas ou l'inverse); à l'arrivée tout le store finit de basculer; ouvrir puis fermer alternent et l'image change à la fermeture; photo du visage sans bras dans l'image, fond flouté, visage net | | |
@@ -37,6 +37,7 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 | v7 | Avec le réseau, environ une image sur trois vient de Picsum (photos Unsplash au hasard, sans clé); sans réseau, seulement les images locales | | |
 | v8 | Les photos en ligne entrent dans le tirage dès qu'elles sont chargées | | |
 | v9 | Avec le réseau, toutes les images viennent de Picsum (une nouvelle photo à chaque fois, réserve de 8 chargées d'avance); sans réseau, les images locales | | |
+| v10 | Les placeholders sont remplacés par 22 photos de voyage et 2 clips de 6 s (métadonnées retirées, 1920 px max, clips en webm) | | |
 
 ## Accidents et surprises
 - v3, vu sur une capture d'écran: après le rouge et le bleu, plus rien ne changeait pendant 40 s. Les mains vues par la caméra prolongeaient le balayage sans fin, donc rien n'était compté et le store ne se refermait jamais seul. Les lattes bougeaient aussi chacune pour soi, en bandes irrégulières. Corrigé en v4.
