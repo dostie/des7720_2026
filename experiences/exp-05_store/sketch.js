@@ -12,9 +12,9 @@
 // Version affichée dans l'aide (touche a). À mettre à jour à chaque changement, avec les mêmes numéros que le README et le journal.
 // Le build (date et heure) se lit tout seul: c'est la date de modification de sketch.js.
 const VERSION = {
-  numero: 'v7',
+  numero: 'v8',
   modifs: [
-    'avec le réseau, environ une image sur trois vient de Picsum (photos Unsplash); sans réseau, seulement les images locales'
+    'les photos en ligne entrent dans le tirage dès qu\'elles sont chargées (avant, elles attendaient la fin d\'un tour des images locales)'
   ]
 };
 
@@ -186,7 +186,7 @@ let rang = 0;
 let dernierMedia = -1;
 let SEQ = [];                // la séquence déroulée
 let etape = 0;               // prochaine étape de REGLAGES.sequence
-const files = { image: [], video: [] }; // ordre de passage par type, mélangé
+const vus = { image: new Set(), video: new Set() }; // médias déjà montrés dans le tour en cours, par type
 let contenu = null;          // { media, entree }: ce qui est derrière les lattes (null = seulement la lumière)
 let precedent = null;        // contenu qui s'efface pendant le fondu
 let indexContenu = 0;        // combien de contenus ont été montrés
@@ -532,13 +532,16 @@ function prochainMedia(type) {
     if (type) return null;
     return prochainMedia(t === 'image' ? 'video' : 'image');
   }
-  let file = files[t].filter(i => medias[i] && medias[i].pret);
-  if (!file.length) {
-    file = melanger(prets.length, -1, Math.random).map(k => prets[k]);
-    if (file.length > 1 && file[0] === dernierMedia) [file[0], file[1]] = [file[1], file[0]];
+  // tirage au hasard parmi les médias prêts pas encore montrés dans ce tour; un média qui finit de charger
+  // en retard (photo en ligne) entre donc tout de suite dans le tirage
+  let reste = prets.filter(i => !vus[t].has(i));
+  if (!reste.length) {
+    vus[t].clear();
+    reste = prets.filter(i => i !== dernierMedia);
+    if (!reste.length) reste = prets;
   }
-  const i = file.shift();
-  files[t] = file;
+  const i = reste[Math.floor(Math.random() * reste.length)];
+  vus[t].add(i);
   dernierMedia = i;
   return medias[i];
 }

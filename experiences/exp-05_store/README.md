@@ -35,10 +35,12 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 | v5 | Un balayage est une traversée complète du cadre (haut vers bas ou l'inverse); à l'arrivée tout le store finit de basculer; ouvrir puis fermer alternent et l'image change à la fermeture; photo du visage sans bras dans l'image, fond flouté, visage net | | |
 | v6 | Le premier visage arrive après environ 8 contenus; ensuite des visages au hasard, de plus en plus souvent avec le temps de jeu (10 % à 50 %) | | |
 | v7 | Avec le réseau, environ une image sur trois vient de Picsum (photos Unsplash au hasard, sans clé); sans réseau, seulement les images locales | | |
+| v8 | Les photos en ligne entrent dans le tirage dès qu'elles sont chargées | | |
 
 ## Accidents et surprises
 - v3, vu sur une capture d'écran: après le rouge et le bleu, plus rien ne changeait pendant 40 s. Les mains vues par la caméra prolongeaient le balayage sans fin, donc rien n'était compté et le store ne se refermait jamais seul. Les lattes bougeaient aussi chacune pour soi, en bandes irrégulières. Corrigé en v4.
 - v4, vu sur une capture: souris et bras étaient frustrants, car chaque latte devait être touchée une à une et un balayage partiel changeait quand même l'image. Le portrait contenait aussi un bras levé et la pièce en désordre derrière. Corrigé en v5: le geste se compte seulement quand il traverse le cadre, et le portrait ne se prend que sans main ni mouvement dans l'image.
+- v7: les photos de Picsum n'apparaissaient jamais. La file d'images était mélangée une seule fois, avec seulement les images déjà chargées; les photos en ligne, plus lentes, n'y entraient qu'après un tour complet des 24 images locales. Corrigé en v8 par un tirage au hasard parmi les médias prêts.
 
 ## Prochaine piste
 - Clips vidéo et script des médias.
