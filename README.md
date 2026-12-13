@@ -33,6 +33,7 @@ Thème de la partie 2: **le code comme matière**. Le code (p5.js) sert à fabri
 | 2026-12-07 | cours 4 | [exercice 4 complété, délais et boucles](experiences/cours_3_complete/) |  |
 | 2026-12-07 | cours 4 | [exercice 5, une fonction par état](experiences/cours_4/) |  |
 | 2026-12-07 | cours 4 | [exp-05 store](experiences/exp-05_store/) | Une variante de Voyeur: au lieu du regard, le geste. Un store vénitien plein écran, lattes horizontales fermées avec une fente de lumière... |
+| 2026-12-07 | cours 4 | [exp-06 store vertical](experiences/exp-06_store-vertical/) | Variante de [Store](../exp-05_store/README.md). Né d'une observation du 2026-12-13: le mouvement bas/haut du store vénitien est fatigant ... |
 <!-- INDEX:FIN -->
 
 ## Jalons
