@@ -32,6 +32,7 @@ Thème de la partie 2: **le code comme matière**. Le code (p5.js) sert à fabri
 | 2026-11-30 | cours 3 | [exp-04 voyeur](experiences/exp-04_voyeur/) | Canvas plein écran, responsive, découpé en tuiles comme un flipboard. Regarder révèle l'envers du décor: là où le regard passe, les tuile... |
 | 2026-12-07 | cours 4 | [exercice 4 complété, délais et boucles](experiences/cours_3_complete/) |  |
 | 2026-12-07 | cours 4 | [exercice 5, une fonction par état](experiences/cours_4/) |  |
+| 2026-12-07 | cours 4 | [exp-05 store](experiences/exp-05_store/) | Une variante de Voyeur: au lieu du regard, le geste. Un store vénitien plein écran, lattes horizontales fermées avec une fente de lumière... |
 <!-- INDEX:FIN -->
 
 ## Jalons
