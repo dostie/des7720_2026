@@ -7,15 +7,15 @@
 //   un ressort tire l'angle vers sa cible (léger dépassement, comme un vrai store)
 //   un geste lent (doigt) bascule les lattes une à une, au passage; un geste rapide (bras) en bascule toute une zone, en vague
 //   les balayages sont comptés; le contenu derrière change seulement quand le store est refermé
+// Les gestes viennent de la souris, ou de la caméra: les doigts par MediaPipe (bout des doigts), le bras par le mouvement dans l'image.
 
 // Version affichée dans l'aide (touche a). À mettre à jour à chaque changement, avec les mêmes numéros que le README et le journal.
 // Le build (date et heure) se lit tout seul: c'est la date de modification de sketch.js.
 const VERSION = {
-  numero: 'v0',
+  numero: 'v1',
   modifs: [
-    'lattes à ressort, fermées au départ avec une fente de lumière et le titre STORE',
-    'souris: doigt (lent, lattes une à une) et bras (rapide, zone en vague)',
-    'rythme: le contenu change après un nombre de balayages qui grandit'
+    'caméra (clic pour l\'activer): le bras est détecté par le mouvement, les doigts par MediaPipe',
+    'le même geste vaut pour la souris, les doigts et le bras; aperçu de la caméra avec la touche v'
   ]
 };
 
@@ -26,14 +26,29 @@ const REGLAGES = {
   raideur: 60,               // ressort: plus grand = plus vif
   amortissement: 9,          // ressort: plus petit = plus de rebond
 
-  // geste à la souris
-  vitesseBras: 1.5,          // en hauteurs d'écran par seconde: au-delà, le geste est un balayage de bras
+  // gestes
+  vitesseBras: 1.5,          // souris, en hauteurs d'écran par seconde: au-delà, le geste est un balayage de bras
+  vitesseBrasMain: 1.0,      // main vue par la caméra (la paume), même unité
   longueurBras: 0.28,        // en largeurs d'écran: trajet rapide nécessaire pour déclencher un balayage de bras
   bandeBras: 0.34,           // en hauteurs d'écran: demi-hauteur de la zone touchée par un bras
   vagueMs: 90,               // ms de décalage par 100 px de distance, pour que la vague parte du bras
-  verrouMs: 380,             // ms pendant lesquelles une latte touchée ne rebascule pas
+  verrouMs: 380,             // ms pendant lesquelles une latte touchée à la souris ne rebascule pas
+  verrouDoigtMs: 800,        // idem pour les doigts: cinq bouts de doigts passent l'un après l'autre sur la même latte
   reposTrait: 350,           // ms sans mouvement: le balayage est terminé
   lattesMinBalayage: 3,      // un balayage au doigt doit faire basculer au moins ce nombre de lattes
+  doigts: [8, 12, 16, 20],   // points MediaPipe suivis: index, majeur, annulaire, auriculaire
+  paume: 9,                  // point MediaPipe qui représente la main entière (base du majeur)
+  lissageMain: 0.55,         // 0 = très lissé, 1 = brut
+
+  // le bras vu par la caméra: mouvement entre deux images
+  mouvement: {
+    largeur: 64, hauteur: 36,   // taille de l'image réduite sur laquelle on compare
+    seuilPixel: 26,             // écart de luminosité (0 à 255) pour compter un pixel comme "en mouvement"
+    masseMin: 0.035,            // part de l'image qui doit bouger pour compter comme un bras
+    masseMax: 0.7,              // au-delà, c'est un changement de lumière, pas un geste
+    fenetre: 500,               // ms: durée sur laquelle on suit le centre du mouvement
+    trajet: 0.22                // part de l'image que le centre du mouvement doit traverser
+  },
 
   // rythme: nombre de balayages avant de changer de contenu
   rythme: { debut: 2, fin: 7, montee: 8, alea: 1 }, // de `debut` à `fin` en `montee` contenus, plus ou moins `alea`
@@ -65,6 +80,30 @@ function melanger(n, dernier, aleatoire) {
   }
   if (n > 1 && ordre[0] === dernier) [ordre[0], ordre[1]] = [ordre[1], ordre[0]];
   return ordre;
+}
+
+// Compare deux images en gris (même taille). Rend la part des pixels qui ont bougé et leur centre (0 à 1).
+function analyserMouvement(gris, precedent, seuil, w, h) {
+  let n = 0, sx = 0, sy = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (Math.abs(gris[i] - precedent[i]) > seuil) { n++; sx += x; sy += y; }
+    }
+  }
+  if (!n) return { masse: 0, cx: 0.5, cy: 0.5 };
+  return { masse: n / (w * h), cx: (sx / n + 0.5) / w, cy: (sy / n + 0.5) / h };
+}
+
+// Décide si l'historique du centre du mouvement est un balayage de bras. Rend { y, sens } ou null.
+function detecterBras(historique, trajet) {
+  if (historique.length < 2) return null;
+  const a = historique[0], b = historique[historique.length - 1];
+  const dx = b.cx - a.cx, dy = b.cy - a.cy;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < trajet) return null;
+  const y = historique.reduce((s, p) => s + p.cy, 0) / historique.length;
+  const sens = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 1 : -1) : (dy >= 0 ? 1 : -1);
+  return { y, sens };
 }
 
 function formaterBuild(d) {
@@ -102,16 +141,35 @@ let titreCv = null;          // calque du titre, découpé par les lattes
 let titreAlpha = 1;
 let titreVu = false;         // le titre disparaît au premier balayage et ne revient pas
 let souris = false;
-let px = null, py = null;    // position précédente du pointeur
 let trait = { actif: false, dernier: 0, toggles: 0, bras: false, rapide: 0, verrouBras: 0 };
 let afficherAides = false;
+let afficherCamera = false;
 let balayages = 0;           // total, pour l'aide
+const pointeurs = new Map(); // souris, paumes et bouts de doigts: { x, y, t, bande, vu }
+
+// caméra
+let video = null;
+let flux = null;
+let cameras = [];            // [{ id, nom }]
+let cameraId = null;
+let erreurCamera = '';
+let demarrage = false;
+let dernierTempsVideo = -1;
+let mains = [];              // landmarks des mains vues à la dernière image
+let mouv = { masse: 0, cx: 0.5, cy: 0.5 };
+let historiqueMouv = [];
+let grisPrec = null;
+let petitCv = null, petitCtx = null;
 
 // ---------- p5 ----------
 function setup() {
   createCanvas(windowWidth, windowHeight);
   pixelDensity(1);
   textFont('Helvetica Neue, Helvetica, Arial, sans-serif');
+  petitCv = document.createElement('canvas');
+  petitCv.width = REGLAGES.mouvement.largeur;
+  petitCv.height = REGLAGES.mouvement.hauteur;
+  petitCtx = petitCv.getContext('2d', { willReadFrequently: true });
   reconstruire();
   chargerManifeste();
   requis = balayagesRequis(0, REGLAGES.rythme, Math.random);
@@ -133,9 +191,10 @@ function reconstruire() {
     lattes.push({
       y0: j * h, h,
       a: o ? o.a : 1, v: 0, cible: o ? o.cible : 1,
-      dedans: false, verrou: 0, attente: null
+      verrou: 0, attente: null
     });
   }
+  pointeurs.forEach(p => { p.bande = indiceBande(p.y); });
   dessinerTitre();
 }
 
@@ -143,7 +202,9 @@ function draw() {
   const maintenant = millis();
   const dt = Math.min(deltaTime, 50) / 1000;
 
-  traiterPointeur(maintenant);
+  lireCamera(maintenant);
+  if (souris) majPointeur('souris', mouseX, mouseY, maintenant, { bras: true, doigts: true, seuilBras: REGLAGES.vitesseBras });
+  oublierPointeurs(maintenant);
   finDeTrait(maintenant);
   mettreAJourLattes(maintenant, dt);
   gererChangement(maintenant);
@@ -153,6 +214,7 @@ function draw() {
   const ctx = drawingContext;
   dessinerFond(ctx, maintenant);
   dessinerLattes(ctx);
+  if (afficherCamera) dessinerApercuCamera(ctx);
   if (afficherAides) dessinerAides();
   else if (!titreVu) dessinerIndice();
 }
@@ -160,10 +222,13 @@ function draw() {
 function mouseMoved() { souris = true; }
 function mouseDragged() { souris = true; }
 function touchMoved() { souris = true; return false; }
+function mousePressed() { if (!video && !demarrage) demarrerCamera(lirePreference()); }
 
 function keyPressed() {
   if (key === 'a' || key === 'A') afficherAides = !afficherAides;
   if (key === 'f' || key === 'F') fullscreen(!fullscreen());
+  if (key === 'v' || key === 'V') afficherCamera = !afficherCamera;
+  if (key === 'k' || key === 'K') cameraSuivante();
   if (key === 'n' || key === 'N') { pendantChangement = true; fermerTout(millis()); } // passer au contenu suivant
   if (key === 'r' || key === 'R') recommencer();
 }
@@ -179,58 +244,60 @@ function recommencer() {
 
 // ---------- gestes ----------
 
-function traiterPointeur(maintenant) {
-  if (!souris) return;
-  if (px === null) { px = mouseX; py = mouseY; return; }
-  const dx = mouseX - px, dy = mouseY - py;
+function indiceBande(y) { return lattes.findIndex(l => y >= l.y0 && y < l.y0 + l.h); }
+
+// Un pointeur (souris, paume, bout de doigt) bouge. Lent: il fait basculer les lattes qu'il croise.
+// Rapide et long: c'est un bras, qui fait basculer toute une zone.
+function majPointeur(id, x, y, maintenant, opt) {
+  let p = pointeurs.get(id);
+  if (!p) { pointeurs.set(id, { x, y, t: maintenant, vu: maintenant, bande: indiceBande(y) }); return; }
+  p.vu = maintenant;
+  const dx = x - p.x, dy = y - p.y;
   const dist = Math.hypot(dx, dy);
   if (dist < 0.5) return;
-  const vitesse = dist / (Math.max(deltaTime, 1) / 1000);
+  const vitesse = dist / (Math.max(maintenant - p.t, 1) / 1000);
+  const rapide = vitesse > opt.seuilBras * height;
 
   if (!trait.actif) trait = { actif: true, dernier: maintenant, toggles: 0, bras: false, rapide: 0, verrouBras: trait.verrouBras };
   trait.dernier = maintenant;
 
-  if (vitesse > REGLAGES.vitesseBras * height) {
-    // bras: un grand mouvement rapide fait basculer toute une zone
-    trait.rapide += dist;
-    if (trait.rapide > REGLAGES.longueurBras * width && maintenant > trait.verrouBras) {
-      gesteBras(mouseY, dx >= 0 ? 1 : -1, maintenant);
-      trait.rapide = 0;
-      trait.bras = true;
-      trait.verrouBras = maintenant + 450;
-      premierGeste(maintenant);
-      dernierGeste = maintenant;
+  if (rapide) {
+    if (opt.bras) {
+      trait.rapide += dist;
+      if (trait.rapide > REGLAGES.longueurBras * width && maintenant > trait.verrouBras) declencherBras(y, dx >= 0 ? 1 : -1, maintenant);
     }
-  } else {
-    // doigt: chaque latte croisée bascule, l'une après l'autre
-    trait.rapide = 0;
-    const haut = Math.min(py, mouseY), bas = Math.max(py, mouseY);
-    for (const l of lattes) {
-      const croise = bas >= l.y0 && haut <= l.y0 + l.h;
-      if (croise && !l.dedans) {
-        if (basculer(l, dy >= 0 ? 1 : -1, maintenant)) {
-          trait.toggles++;
-          premierGeste(maintenant);
-          dernierGeste = maintenant;
-        }
+  } else if (opt.doigts) {
+    if (opt.bras) trait.rapide = 0;
+    const haut = Math.min(p.y, y), bas = Math.max(p.y, y);
+    const verrou = opt.verrou || REGLAGES.verrouMs;
+    for (let i = 0; i < lattes.length; i++) {
+      const l = lattes[i];
+      if (bas >= l.y0 && haut <= l.y0 + l.h && i !== p.bande && basculer(l, dy >= 0 ? 1 : -1, maintenant, verrou)) {
+        trait.toggles++;
+        premierGeste(maintenant);
+        dernierGeste = maintenant;
       }
-      l.dedans = mouseY >= l.y0 && mouseY < l.y0 + l.h;
     }
   }
-  px = mouseX; py = mouseY;
+  p.x = x; p.y = y; p.t = maintenant;
+  p.bande = indiceBande(y);
+}
+
+function oublierPointeurs(maintenant) {
+  pointeurs.forEach((p, id) => { if (id !== 'souris' && maintenant - p.vu > 250) pointeurs.delete(id); });
 }
 
 // Fait basculer une latte: fermée -> ouverte, ouverte -> fermée sur la face qui regarde dans le sens du geste.
-function basculer(l, sens, maintenant) {
+function basculer(l, sens, maintenant, verrou) {
   if (maintenant < l.verrou) return false;
-  l.verrou = maintenant + REGLAGES.verrouMs;
+  l.verrou = maintenant + verrou;
   l.cible = Math.abs(l.cible) >= 0.5 ? 0 : sens;
   l.attente = null;
   return true;
 }
 
 // Un bras fait basculer les lattes de sa zone vers le même état, en vague à partir de sa hauteur.
-function gesteBras(y, sens, maintenant) {
+function declencherBras(y, sens, maintenant) {
   const demi = REGLAGES.bandeBras * height;
   const zone = lattes.filter(l => Math.abs(l.y0 + l.h / 2 - y) <= demi);
   if (!zone.length) return;
@@ -241,6 +308,13 @@ function gesteBras(y, sens, maintenant) {
     l.attente = { t: maintenant + retard, cible: ouvrir ? 0 : sens };
     l.verrou = maintenant + REGLAGES.verrouMs;
   }
+  if (!trait.actif) trait = { actif: true, dernier: maintenant, toggles: 0, bras: false, rapide: 0, verrouBras: 0 };
+  trait.dernier = maintenant;
+  trait.rapide = 0;
+  trait.bras = true;
+  trait.verrouBras = maintenant + 450;
+  premierGeste(maintenant);
+  dernierGeste = maintenant;
 }
 
 // Le premier geste révèle le premier contenu et fait disparaître le titre pour toujours.
@@ -260,6 +334,112 @@ function balayageTermine() {
   balayages++;
   compte++;
   if (compte >= requis) pendantChangement = true;
+}
+
+// ---------- caméra ----------
+
+const lirePreference = () => { try { return localStorage.getItem('store.camera'); } catch (e) { return null; } };
+const sauverPreference = id => { try { localStorage.setItem('store.camera', id); } catch (e) { /* stockage indisponible: tant pis */ } };
+
+async function demarrerCamera(id) {
+  demarrage = true;
+  arreterCamera();
+  try {
+    const contraintes = { width: { ideal: 640 }, height: { ideal: 480 } };
+    if (id) contraintes.deviceId = { ideal: id };
+    else contraintes.facingMode = 'user';
+    flux = await navigator.mediaDevices.getUserMedia({ video: contraintes, audio: false });
+    const v = document.createElement('video');
+    v.srcObject = flux;
+    v.muted = true;
+    v.playsInline = true;
+    await v.play();
+    video = v;
+    erreurCamera = '';
+    grisPrec = null;
+    historiqueMouv = [];
+    const piste = flux.getVideoTracks()[0];
+    cameraId = piste && piste.getSettings ? piste.getSettings().deviceId : id;
+    if (cameraId) sauverPreference(cameraId);
+    await listerCameras();
+  } catch (e) {
+    erreurCamera = String(e && e.message ? e.message : e);
+    video = null;
+  }
+  demarrage = false;
+}
+
+function arreterCamera() {
+  if (flux) flux.getTracks().forEach(t => t.stop());
+  flux = null; video = null; mains = []; pointeurs.forEach((p, id) => { if (id !== 'souris') pointeurs.delete(id); });
+}
+
+async function listerCameras() {
+  try {
+    const liste = await navigator.mediaDevices.enumerateDevices();
+    cameras = liste.filter(d => d.kind === 'videoinput').map((d, i) => ({ id: d.deviceId, nom: d.label || ('Caméra ' + (i + 1)) }));
+  } catch (e) { cameras = []; }
+}
+
+function cameraSuivante() {
+  if (!video) { demarrerCamera(lirePreference()); return; }
+  if (cameras.length < 2) return;
+  const i = cameras.findIndex(c => c.id === cameraId);
+  demarrerCamera(cameras[(i + 1) % cameras.length].id);
+}
+
+// À chaque nouvelle image de la caméra: les mains (doigts) et le mouvement (bras).
+function lireCamera(maintenant) {
+  if (!video || video.readyState < 2 || video.currentTime === dernierTempsVideo) return;
+  dernierTempsVideo = video.currentTime;
+  lireMains(maintenant);
+  lireMouvement(maintenant);
+}
+
+function lireMains(maintenant) {
+  mains = [];
+  const det = window.detecteurMain;
+  if (!det) return;
+  let r;
+  try { r = det.detectForVideo(video, performance.now()); } catch (e) { return; }
+  mains = (r && r.landmarks) || [];
+  mains.forEach((lm, h) => {
+    const pos = k => ({ x: (1 - lm[k].x) * width, y: lm[k].y * height }); // l'image est en miroir
+    const palm = pos(REGLAGES.paume);
+    majPointeurLisse('paume' + h, palm.x, palm.y, maintenant, { bras: true, doigts: false, seuilBras: REGLAGES.vitesseBrasMain });
+    for (const k of REGLAGES.doigts) {
+      const q = pos(k);
+      majPointeurLisse('doigt' + h + '_' + k, q.x, q.y, maintenant, { bras: false, doigts: true, seuilBras: REGLAGES.vitesseBrasMain, verrou: REGLAGES.verrouDoigtMs });
+    }
+  });
+}
+
+// Lisse un peu la position (les points de la main tremblent) avant de la passer au pointeur.
+function majPointeurLisse(id, x, y, maintenant, opt) {
+  const p = pointeurs.get(id);
+  const a = REGLAGES.lissageMain;
+  if (p) { x = p.x + (x - p.x) * a; y = p.y + (y - p.y) * a; }
+  majPointeur(id, x, y, maintenant, opt);
+}
+
+function lireMouvement(maintenant) {
+  const m = REGLAGES.mouvement;
+  petitCtx.drawImage(video, 0, 0, m.largeur, m.hauteur);
+  const px = petitCtx.getImageData(0, 0, m.largeur, m.hauteur).data;
+  const gris = new Float32Array(m.largeur * m.hauteur);
+  for (let i = 0; i < gris.length; i++) gris[i] = px[i * 4] * 0.3 + px[i * 4 + 1] * 0.59 + px[i * 4 + 2] * 0.11;
+  if (grisPrec) {
+    const r = analyserMouvement(gris, grisPrec, m.seuilPixel, m.largeur, m.hauteur);
+    mouv = { masse: r.masse, cx: 1 - r.cx, cy: r.cy }; // l'image est en miroir
+    if (r.masse >= m.masseMin && r.masse <= m.masseMax) historiqueMouv.push({ t: maintenant, cx: mouv.cx, cy: mouv.cy });
+    historiqueMouv = historiqueMouv.filter(p => maintenant - p.t <= m.fenetre);
+    const bras = detecterBras(historiqueMouv, m.trajet);
+    if (bras && maintenant > trait.verrouBras) {
+      declencherBras(bras.y * height, bras.sens, maintenant);
+      historiqueMouv = [];
+    }
+  }
+  grisPrec = gris;
 }
 
 // ---------- lattes ----------
@@ -292,7 +472,7 @@ function gererChangement(maintenant) {
     compte = 0;
     requis = balayagesRequis(indexContenu, REGLAGES.rythme, Math.random);
     pendantChangement = false;
-  } else if (maintenant - dernierGeste > REGLAGES.fermetureAuto && trait.actif === false && !lattes.some(l => l.attente)) {
+  } else if (maintenant - dernierGeste > REGLAGES.fermetureAuto && !trait.actif && !lattes.some(l => l.attente)) {
     fermerTout(maintenant);
   }
 }
@@ -450,12 +630,39 @@ function dessinerTitre() {
   titreCv = cv;
 }
 
+// Aperçu de la caméra en miroir, avec les bouts de doigts, la paume et le centre du mouvement.
+function dessinerApercuCamera(ctx) {
+  if (!video) return;
+  const w = 260, h = Math.round(w * (video.videoHeight || 480) / (video.videoWidth || 640));
+  const x0 = width - w - 16, y0 = 16;
+  ctx.save();
+  ctx.globalAlpha = 0.9;
+  ctx.translate(x0 + w, y0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(video, 0, 0, w, h);
+  ctx.restore();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.strokeRect(x0 + 0.5, y0 + 0.5, w, h);
+  // mouvement
+  ctx.fillStyle = mouv.masse >= REGLAGES.mouvement.masseMin ? 'rgba(255,90,60,0.95)' : 'rgba(255,255,255,0.35)';
+  ctx.beginPath(); ctx.arc(x0 + mouv.cx * w, y0 + mouv.cy * h, 6, 0, Math.PI * 2); ctx.fill();
+  // mains
+  mains.forEach(lm => {
+    ctx.fillStyle = 'rgba(80,220,255,0.95)';
+    lm.forEach((q, k) => {
+      const r = REGLAGES.doigts.includes(k) ? 4 : (k === REGLAGES.paume ? 5 : 1.8);
+      ctx.beginPath(); ctx.arc(x0 + (1 - q.x) * w, y0 + q.y * h, r, 0, Math.PI * 2); ctx.fill();
+    });
+  });
+}
+
 function dessinerIndice() {
   noStroke();
-  fill(255, 70);
+  fill(255, 80);
   textAlign(RIGHT, BOTTOM);
   textSize(12);
-  text('a: aides', width - 16, height - 14);
+  text(video ? 'a: aides' : 'clic: activer la caméra   a: aides', width - 16, height - 14);
 }
 
 function dessinerAides() {
@@ -464,11 +671,20 @@ function dessinerAides() {
   textAlign(LEFT, TOP);
   textSize(13);
   const ouvertes = lattes.filter(l => Math.abs(l.cible) < 0.5).length;
-  text('a: aides   f: plein écran   n: contenu suivant   r: recommencer', 16, 14);
-  text('Souris: lente = doigt (lattes une à une), rapide = bras (zone en vague)', 16, 34);
+  text('a: aides   f: plein écran   v: aperçu caméra   k: autre caméra   n: contenu suivant   r: recommencer', 16, 14);
+  text('Souris: lente = doigt (lattes une à une), rapide = bras (zone en vague). Caméra: doigts et bras', 16, 34);
   text('Lattes ouvertes ' + ouvertes + '/' + lattes.length + '   balayages ' + balayages + '   contenu ' + indexContenu
     + '   prochain changement après ' + requis + ' balayages (' + compte + ' faits)', 16, 54);
   text('Médias chargés: ' + medias.filter(m => m.pret).length + '/' + medias.length, 16, 74);
+  let cam;
+  if (erreurCamera) cam = 'Caméra: ' + erreurCamera;
+  else if (!video) cam = 'Caméra: éteinte (clic pour l\'activer)';
+  else {
+    const nom = (cameras.find(c => c.id === cameraId) || {}).nom || 'active';
+    cam = 'Caméra: ' + nom + '   mains ' + mains.length + '   mouvement ' + Math.round(mouv.masse * 100) + ' %'
+      + (window.erreurMain ? '   Modèle de main: ' + window.erreurMain : (window.detecteurMain ? '' : '   Modèle de main: chargement'));
+  }
+  text(cam, 16, 94);
   textAlign(LEFT, BOTTOM);
   textSize(12);
   const lignes = ['Store ' + VERSION.numero + (buildInfo ? '   build ' + buildInfo : '')].concat(VERSION.modifs.map(m => '+ ' + m));
@@ -479,4 +695,4 @@ function dessinerAides() {
 }
 
 // Pour tester la logique sans navigateur (node).
-if (typeof module !== 'undefined') module.exports = { ouverture, balayagesRequis, melanger, borne };
+if (typeof module !== 'undefined') module.exports = { ouverture, balayagesRequis, melanger, borne, analyserMouvement, detecterBras };

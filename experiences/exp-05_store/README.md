@@ -12,19 +12,22 @@ Calibrage du rythme (surprise, anticipation, friction): les premiers contenus ch
 - Un balayage est compté quand un trait fait basculer au moins 3 lattes (doigt) ou déclenche un bras. Le trait finit après 350 ms sans mouvement.
 - Le contenu derrière change quand le nombre de balayages requis est atteint (`rythme`: de 2 à 7 selon le nombre de contenus déjà vus, plus ou moins 1) et seulement quand le store est refermé. Si la personne le laisse ouvert, il se referme seul après 2,6 s.
 - Les contenus viennent de `medias.json` (images et clips en boucle), dans un ordre mélangé sans répéter le dernier.
-- Touches: `a` aides, `f` plein écran, `n` contenu suivant, `r` recommencer.
+- **Caméra** (un clic l'active, `k` change de caméra, `v` affiche l'aperçu en miroir): le même geste vaut pour la souris, les doigts et le bras.
+  - **Doigts:** MediaPipe HandLandmarker (`libs/mediapipe/hand_landmarker.task`, versionné). Le bout de l'index, du majeur, de l'annulaire et de l'auriculaire agissent comme la souris lente: chaque latte croisée bascule. Une latte touchée par un doigt reste verrouillée 800 ms (`verrouDoigtMs`), pour que quatre doigts qui passent l'un après l'autre ne la fassent pas rebasculer. La base du majeur représente la main entière: si elle va vite (`vitesseBrasMain`), c'est un bras.
+  - **Bras:** pas de modèle. L'image de la caméra est réduite à 64 x 36 et comparée à la précédente; les pixels qui changent de plus de 26 niveaux comptent comme du mouvement. Si assez de l'image bouge (`masseMin`, 3,5 %) et que le centre du mouvement traverse 22 % de l'image en 0,5 s, c'est un balayage de bras, qui bascule la zone à la hauteur du centre. Un changement de lumière sur toute l'image (plus de 70 %) est ignoré.
+- Touches: `a` aides, `f` plein écran, `v` aperçu caméra, `k` autre caméra, `n` contenu suivant, `r` recommencer.
 
 ## Lancer
-Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/exp-05_store/.
+Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/exp-05_store/ dans Chrome. Cliquer pour activer la caméra. Le modèle de main est dans `libs/mediapipe/`; s'il manque, la page le télécharge chez Google.
 
 ## Variantes
 | Version | Changement | Effet observé | Commit |
 |---|---|---|---|
 | v0 | Lattes à ressort, fente de lumière, titre STORE, souris (doigt et bras), rythme croissant | | |
+| v1 | Caméra: le bras par le mouvement dans l'image, les doigts par MediaPipe; aperçu avec `v` | | |
 
 ## Accidents et surprises
 
 ## Prochaine piste
-- Détection du bras (mouvement caméra) et des doigts (MediaPipe HandLandmarker).
 - Capture discrète du visage et dévoilement final.
 - Clips vidéo et script des médias.
