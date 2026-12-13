@@ -12,14 +12,11 @@
 // Version affichée dans l'aide (touche a). À mettre à jour à chaque changement, avec les mêmes numéros que le README et le journal.
 // Le build (date et heure) se lit tout seul: c'est la date de modification de sketch.js.
 const VERSION = {
-  numero: 'v4',
+  numero: 'v5',
   modifs: [
-    'lattes reliées entre elles (couplage, un doigt agit sur 3 lattes): le store bouge comme un seul objet',
-    'un balayage se termine quand les lattes cessent de basculer (avant, la caméra le prolongeait sans fin)',
-    'les lattes se ferment toujours sur la même face (plus de joints entre faces opposées)',
-    'la caméra s\'active dès l\'ouverture de la page (souris et mouvement fonctionnent tout de suite)',
-    'capture discrète du visage pendant le jeu, gardée en mémoire seulement, révélée à la fin de la séquence',
-    'moins de balayages par contenu: 1 à 2, le store se referme seul après 1,5 s'
+    'un balayage est une traversée complète du cadre (haut vers bas ou l\'inverse): à l\'arrivée tout le store termine de basculer',
+    'chaque balayage alterne ouvrir / fermer; le contenu change quand le store est refermé',
+    'capture du visage: seulement sans main ni bras dans l\'image, fond flouté, visage net'
   ]
 };
 
@@ -30,35 +27,33 @@ const REGLAGES = {
   raideur: 60,               // ressort: plus grand = plus vif
   amortissement: 9,          // ressort: plus petit = plus de rebond
   couplage: 28,              // les lattes se tirent les unes les autres (comme les cordons d'un vrai store): plus grand = plus solidaires
-  rayonDoigt: 1,             // un doigt agit sur la latte touchée et ce nombre de lattes de chaque côté
 
-  // gestes
-  vitesseBras: 1.5,          // souris, en hauteurs d'écran par seconde: au-delà, le geste est un balayage de bras
-  vitesseBrasMain: 1.0,      // main vue par la caméra (la paume), même unité
-  longueurBras: 0.28,        // en largeurs d'écran: trajet rapide nécessaire pour déclencher un balayage de bras
-  bandeBras: 0.34,           // en hauteurs d'écran: demi-hauteur de la zone touchée par un bras
-  vagueMs: 90,               // ms de décalage par 100 px de distance, pour que la vague parte du bras
-  verrouMs: 380,             // ms pendant lesquelles une latte touchée à la souris ne rebascule pas
-  verrouDoigtMs: 800,        // idem pour les doigts: cinq bouts de doigts passent l'un après l'autre sur la même latte
-  reposTrait: 350,           // ms sans mouvement: le balayage est terminé
-  lattesMinBalayage: 3,      // un balayage au doigt doit faire basculer au moins ce nombre de lattes
-  doigts: [8, 12, 16, 20],   // points MediaPipe suivis: index, majeur, annulaire, auriculaire
-  paume: 9,                  // point MediaPipe qui représente la main entière (base du majeur)
-  lissageMain: 0.55,         // 0 = très lissé, 1 = brut
+  // le balayage: une traversée du cadre, de haut en bas ou de bas en haut
+  balayage: {
+    debut: 0.08,             // part de la hauteur à parcourir avant que les lattes commencent à suivre le geste
+    recul: 0.07,             // un retour en arrière plus petit que ça est un tremblement, pas un demi-tour
+    repos: 1500,             // ms sans mouvement: le balayage commencé est abandonné et les lattes reviennent
+    vagueMs: 60,             // ms de décalage par 100 px: à l'arrivée, les lattes restantes finissent de basculer en vague
+    verrou: 500,             // ms après un balayage avant d'en accepter un autre
+    // trajet = part de la hauteur à traverser, zone = part du bord à atteindre pour que la traversée compte
+    souris: { trajet: 0.5, zone: 0.12 },
+    main: { trajet: 0.4, zone: 0.22 },        // hauteur moyenne de la main vue par la caméra
+    mouvement: { trajet: 0.25, zone: 0.3 }    // centre du mouvement: il n'atteint jamais le bord, d'où une zone plus large
+  },
+  lissageMain: 0.5,          // 0 = très lissé, 1 = brut
 
   // le bras vu par la caméra: mouvement entre deux images
   mouvement: {
     largeur: 64, hauteur: 36,   // taille de l'image réduite sur laquelle on compare
     seuilPixel: 26,             // écart de luminosité (0 à 255) pour compter un pixel comme "en mouvement"
-    masseMin: 0.035,            // part de l'image qui doit bouger pour compter comme un bras
+    masseMin: 0.035,            // part de l'image qui doit bouger pour compter comme un geste
     masseMax: 0.7,              // au-delà, c'est un changement de lumière, pas un geste
-    fenetre: 500,               // ms: durée sur laquelle on suit le centre du mouvement
-    trajet: 0.22                // part de l'image que le centre du mouvement doit traverser
+    masseCapture: 0.04          // au-delà, ça bouge trop pour prendre une photo
   },
 
-  // Ce qu'il y a derrière le store, dans l'ordre. `n` = nombre de balayages avant de passer à la suite.
+  // Ce qu'il y a derrière le store, dans l'ordre. `n` = nombre de fermetures du store avant de passer à la suite (1 = l'image change à chaque fois que le store se referme).
   //   { couleur: '#rrggbb' }  un aplat    { media: 'video' | 'image' }  le prochain clip ou la prochaine image (mélangés)
-  //   `fois: 14` répète l'étape 14 fois; `n: [1, 3]` tire le nombre de balayages au hasard entre 1 et 3
+  //   `fois: 14` répète l'étape 14 fois; `n: [1, 3]` tire le nombre de fermetures au hasard entre 1 et 3
   //   { visage: true }        le visage du joueur, pris discrètement pendant le jeu (sauté s'il n'y a pas de capture)
   // Une fois la séquence finie, le store continue avec des images et des clips au hasard (`rythme`).
   sequence: [
@@ -75,13 +70,15 @@ const REGLAGES = {
     intervalle: 3000,        // ms entre deux essais de capture
     max: 8,                  // images gardées (on jette la moins bonne)
     ageMin: 8000,            // ms: on préfère une image prise avant ce délai, pour que la personne ait oublié
-    tailleMin: 0.2           // hauteur minimale du visage, en part de l'image
+    tailleMin: 0.2,          // hauteur minimale du visage, en part de l'image
+    calme: 900,              // ms sans main ni mouvement dans l'image avant de prendre une photo (pas de bras en l'air)
+    elargir: 1.12,           // le visage net: son contour grossi de ce facteur
+    flouFond: 14             // le fond est réduit de ce facteur puis agrandi: plus grand = plus flou
   },
   tenueVisage: 9000,         // ms: le visage reste derrière le store au moins ce temps après avoir été vu, même si on balaie
 
   // rythme après la séquence: nombre de balayages avant de changer de contenu
   rythme: { debut: 1, fin: 3, montee: 8, alea: 1 }, // de `debut` à `fin` en `montee` contenus, plus ou moins `alea`
-  fermetureAuto: 1500,       // ms: si le contenu doit changer mais que le store reste ouvert, il se referme tout seul
   fondu: 450,                // ms: fondu d'un contenu à l'autre
   lumiere: ['#fff6e2', '#ffd9a0', '#ffb978'] // la lumière qui filtre avant le premier balayage
 };
@@ -137,15 +134,12 @@ function analyserMouvement(gris, precedent, seuil, w, h) {
   return { masse: n / (w * h), cx: (sx / n + 0.5) / w, cy: (sy / n + 0.5) / h };
 }
 
-// Décide si l'historique du centre du mouvement est un balayage de bras. Rend { y, sens } ou null.
-function detecterBras(historique, trajet) {
-  if (historique.length < 2) return null;
-  const a = historique[0], b = historique[historique.length - 1];
-  const dx = b.cx - a.cx, dy = b.cy - a.cy;
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < trajet) return null;
-  const y = historique.reduce((s, p) => s + p.cy, 0) / historique.length;
-  const sens = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 1 : -1) : (dy >= 0 ? 1 : -1);
-  return { y, sens };
+// Contour du visage (points MediaPipe du pourtour), agrandi autour de son centre. Rend des points normalisés (0 à 1).
+const OVALE = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
+function ovaleVisage(lm, elargir) {
+  const pts = OVALE.map(i => ({ x: lm[i].x, y: lm[i].y }));
+  const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length, cy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+  return pts.map(p => ({ x: cx + (p.x - cx) * elargir, y: cy + (p.y - cy) * elargir }));
 }
 
 function formaterBuild(d) {
@@ -178,20 +172,21 @@ const files = { image: [], video: [] }; // ordre de passage par type, mélangé
 let contenu = null;          // { media, entree }: ce qui est derrière les lattes (null = seulement la lumière)
 let precedent = null;        // contenu qui s'efface pendant le fondu
 let indexContenu = 0;        // combien de contenus ont été montrés
-let compte = 0;              // balayages depuis le dernier changement
-let requis = 2;              // balayages à faire avant le prochain changement
+let compte = 0;              // fermetures du store depuis le dernier changement de contenu
+let requis = 1;              // fermetures à faire avant le prochain changement
 let pendantChangement = false;
-let dernierGeste = 0;
+let etatOuvert = false;      // dernier état atteint par un balayage complet
+let balayage = null;         // traversée en cours: { source, dir, ancre, front, ouvrir, maj }
+let verrouBalayage = 0;      // pas de nouveau balayage avant ce moment
+let dernierActif = 0;        // dernière fois qu'une main ou un mouvement était vu dans l'image
+const suiveurs = new Map();  // un par source (souris, mains, mouvement): { y, dir, ancre, extreme, t }
 let titreCv = null;          // calque du titre, découpé par les lattes
 let titreAlpha = 1;
-let titreVu = false;         // le titre disparaît au premier balayage et ne revient pas
+let titreVu = false;         // le titre disparaît dès que le premier balayage commence et ne revient pas
 let souris = false;
-let trait = { actif: false, dernier: 0, toggles: 0, bras: false }; // le balayage en cours: il dure tant que des lattes basculent
-let verrouBras = 0;          // pas de nouveau bras avant ce moment
 let afficherAides = false;
 let afficherCamera = false;
 let balayages = 0;           // total, pour l'aide
-const pointeurs = new Map(); // souris, paumes et bouts de doigts: { x, y, t, bande, vu }
 
 // caméra
 let video = null;
@@ -203,7 +198,6 @@ let demarrage = false;
 let dernierTempsVideo = -1;
 let mains = [];              // landmarks des mains vues à la dernière image
 let mouv = { masse: 0, cx: 0.5, cy: 0.5 };
-let historiqueMouv = [];
 let grisPrec = null;
 let petitCv = null, petitCtx = null;
 let captures = [];           // visages gardés en mémoire: { cv, t, score }
@@ -241,10 +235,9 @@ function reconstruire() {
     lattes.push({
       y0: j * h, h,
       a: o ? o.a : 1, v: 0, cible: o ? o.cible : 1,
-      verrou: 0, attente: null
+      retard: 0
     });
   }
-  pointeurs.forEach(p => { p.bande = indiceBande(p.y); });
   dessinerTitre();
 }
 
@@ -254,9 +247,8 @@ function draw() {
 
   lireCamera(maintenant);
   surveillerVisage(maintenant);
-  if (souris) majPointeur('souris', mouseX, mouseY, maintenant, { bras: true, doigts: true, seuilBras: REGLAGES.vitesseBras });
-  oublierPointeurs(maintenant);
-  finDeTrait(maintenant);
+  if (souris) suivre('souris', mouseY, maintenant, REGLAGES.balayage.souris);
+  abandonner(maintenant);
   mettreAJourLattes(maintenant, dt);
   gererChangement(maintenant);
 
@@ -280,119 +272,98 @@ function keyPressed() {
   if (key === 'f' || key === 'F') fullscreen(!fullscreen());
   if (key === 'v' || key === 'V') afficherCamera = !afficherCamera;
   if (key === 'k' || key === 'K') cameraSuivante();
-  if (key === 'n' || key === 'N') { pendantChangement = true; fermerTout(millis()); } // passer au contenu suivant
+  if (key === 'n' || key === 'N') { pendantChangement = true; forcerEtat(false, millis()); } // passer au contenu suivant
   if (key === 'r' || key === 'R') recommencer();
 }
 
 function recommencer() {
   contenu = null; precedent = null; indexContenu = 0; compte = 0; balayages = 0; etape = 0;
-  pendantChangement = false; titreVu = false; titreAlpha = 1;
+  pendantChangement = false; titreVu = false; titreAlpha = 1; etatOuvert = false; balayage = null; suiveurs.clear();
   requis = tirerN(SEQ[0].n, Math.random);
-  const t = millis();
-  for (const l of lattes) { l.cible = 1; l.attente = { t, cible: 1 }; }
+  forcerEtat(false, millis());
   medias.forEach(m => { if (m.type === 'video') m.el.pause(); });
 }
 
 // ---------- gestes ----------
+// Un balayage est une traversée du cadre, de haut en bas ou de bas en haut. Pendant la traversée, les lattes que le
+// geste a dépassées basculent en suivant la main. À l'arrivée près du bord, tout le store finit de basculer, même les
+// lattes que le geste n'a pas touchées. Les balayages alternent: ouvrir (révèle le contenu), fermer (le recouvre).
+// Le contenu change quand le store est refermé. Chaque source (souris, main, mouvement) suit sa propre trajectoire.
 
-function indiceBande(y) { return lattes.findIndex(l => y >= l.y0 && y < l.y0 + l.h); }
-
-// Un pointeur (souris, paume, bout de doigt) bouge. Lent: il fait basculer les lattes qu'il croise.
-// Rapide et long: c'est un bras, qui fait basculer toute une zone.
-function majPointeur(id, x, y, maintenant, opt) {
-  const p = pointeurs.get(id);
-  if (!p) { pointeurs.set(id, { x, y, t: maintenant, vu: maintenant, bande: indiceBande(y), rapide: 0 }); return; }
-  p.vu = maintenant;
-  const dx = x - p.x, dy = y - p.y;
-  const dist = Math.hypot(dx, dy);
-  if (dist < 0.5) return;
-  const vitesse = dist / (Math.max(maintenant - p.t, 1) / 1000);
-
-  if (vitesse > opt.seuilBras * height) {
-    if (opt.bras) {
-      p.rapide += dist;
-      if (p.rapide > REGLAGES.longueurBras * width && maintenant > verrouBras) {
-        declencherBras(y, dx >= 0 ? 1 : -1, maintenant);
-        p.rapide = 0;
-      }
-    }
-  } else {
-    p.rapide = 0;
-    if (opt.doigts) {
-      const haut = Math.min(p.y, y), bas = Math.max(p.y, y);
-      const verrou = opt.verrou || REGLAGES.verrouMs;
-      for (let i = 0; i < lattes.length; i++) {
-        const l = lattes[i];
-        if (bas >= l.y0 && haut <= l.y0 + l.h && i !== p.bande && basculer(i, maintenant, verrou)) {
-          trait.toggles++;
-        }
-      }
-    }
+// Une source donne sa hauteur (en px). On y suit la direction, le point de départ et le point le plus loin atteint.
+function suivre(id, y, maintenant, cfg) {
+  let s = suiveurs.get(id);
+  if (!s || (maintenant - s.t > REGLAGES.balayage.repos && Math.abs(y - s.y) > 1)) {
+    // première mesure, ou geste repris après une pause: on repart d'ici
+    if (balayage && balayage.source === id) annulerBalayage();
+    suiveurs.set(id, { y, dir: 0, ancre: y, extreme: y, t: maintenant });
+    return;
   }
-  p.x = x; p.y = y; p.t = maintenant;
-  p.bande = indiceBande(y);
-}
+  const dy = y - s.y;
+  if (Math.abs(dy) < 1) return;
+  s.t = maintenant;
+  s.y = y;
+  const d = dy > 0 ? 1 : -1;
+  if (s.dir === 0) { s.dir = d; s.extreme = y; }
+  else if (d === s.dir) s.extreme = y;
+  else if (Math.abs(y - s.extreme) > REGLAGES.balayage.recul * height) {
+    // demi-tour franc: une nouvelle traversée commence là où l'ancienne s'est arrêtée
+    if (balayage && balayage.source === id) annulerBalayage();
+    s.dir = d; s.ancre = s.extreme; s.extreme = y;
+  } else return; // tremblement
 
-function oublierPointeurs(maintenant) {
-  pointeurs.forEach((p, id) => { if (id !== 'souris' && maintenant - p.vu > 250) pointeurs.delete(id); });
-}
-
-// Fait basculer la latte i et ses voisines: fermée -> ouverte, ouverte -> fermée (toujours sur la même face).
-function basculer(i, maintenant, verrou) {
-  const centre = lattes[i];
-  if (maintenant < centre.verrou) return false;
-  const cible = Math.abs(centre.cible) >= 0.5 ? 0 : 1; // fermée -> ouverte, ouverte -> fermée (toujours sur la même face)
-  for (let j = Math.max(0, i - REGLAGES.rayonDoigt); j <= Math.min(lattes.length - 1, i + REGLAGES.rayonDoigt); j++) {
-    lattes[j].cible = cible;
-    lattes[j].attente = null;
-    lattes[j].verrou = Math.max(lattes[j].verrou, maintenant + verrou);
+  const trajet = Math.abs(s.extreme - s.ancre);
+  if (trajet >= REGLAGES.balayage.debut * height) commencerBalayage(id, s, maintenant);
+  if (balayage && balayage.source === id) {
+    balayage.front = s.extreme;
+    balayage.maj = maintenant;
+    const bord = s.dir > 0 ? s.extreme >= height * (1 - cfg.zone) : s.extreme <= height * cfg.zone;
+    if (bord && trajet >= cfg.trajet * height) terminerBalayage(maintenant);
   }
-  activite(maintenant);
-  return true;
 }
 
-// Une latte a basculé: le balayage en cours se poursuit (ou commence).
-function activite(maintenant) {
-  if (!trait.actif) trait = { actif: true, dernier: maintenant, toggles: 0, bras: false };
-  trait.dernier = maintenant;
+function commencerBalayage(id, s, maintenant) {
+  if (balayage || maintenant < verrouBalayage) return;
+  balayage = { source: id, dir: s.dir, ancre: s.ancre, front: s.extreme, ouvrir: !etatOuvert, maj: maintenant };
   premierGeste(maintenant);
-  dernierGeste = maintenant;
 }
 
-// Un bras fait basculer les lattes de sa zone vers le même état, en vague à partir de sa hauteur.
-function declencherBras(y, sens, maintenant) {
-  const demi = REGLAGES.bandeBras * height;
-  const zone = lattes.filter(l => Math.abs(l.y0 + l.h / 2 - y) <= demi);
-  if (!zone.length) return;
-  const ouvertes = zone.filter(l => Math.abs(l.cible) < 0.5).length;
-  const ouvrir = ouvertes < zone.length / 2;
-  for (const l of zone) {
-    const retard = Math.abs(l.y0 + l.h / 2 - y) * REGLAGES.vagueMs / 100;
-    l.attente = { t: maintenant + retard, cible: ouvrir ? 0 : 1 };
-    l.verrou = maintenant + REGLAGES.verrouMs;
+// La traversée est allée au bout: le store prend son nouvel état, les lattes restantes basculent en vague.
+function terminerBalayage(maintenant) {
+  etatOuvert = balayage.ouvrir;
+  const voulu = etatOuvert ? 0 : 1;
+  for (const l of lattes) {
+    if (l.cible !== voulu) l.retard = maintenant + Math.abs(l.y0 + l.h / 2 - balayage.front) * REGLAGES.balayage.vagueMs / 100;
   }
-  verrouBras = maintenant + 450;
-  activite(maintenant);
-  trait.bras = true;
+  balayage = null;
+  verrouBalayage = maintenant + REGLAGES.balayage.verrou;
+  balayages++;
+  if (!etatOuvert) {
+    compte++;
+    if (compte >= requis) pendantChangement = true;
+  }
+  suiveurs.forEach(s => { s.dir = 0; s.ancre = s.extreme; });
 }
 
-// Le premier geste révèle le premier contenu et fait disparaître le titre pour toujours.
+// Geste interrompu ou renversé: le store revient à son dernier état.
+function annulerBalayage() { balayage = null; }
+
+function abandonner(maintenant) {
+  if (balayage && maintenant - balayage.maj > REGLAGES.balayage.repos) annulerBalayage();
+}
+
+// Le premier geste révèle le premier contenu (derrière les lattes encore fermées) et fait disparaître le titre pour toujours.
 function premierGeste(maintenant) {
   if (titreVu) return;
   titreVu = true;
   nouveauContenu(maintenant);
 }
 
-function finDeTrait(maintenant) {
-  if (!trait.actif || maintenant - trait.dernier < REGLAGES.reposTrait) return;
-  trait.actif = false;
-  if (trait.bras || trait.toggles >= REGLAGES.lattesMinBalayage) balayageTermine();
-}
-
-function balayageTermine() {
-  balayages++;
-  compte++;
-  if (compte >= requis) pendantChangement = true;
+// Met tout le store dans un état, lattes en cascade (touche n, recommencer).
+function forcerEtat(ouvert, maintenant) {
+  etatOuvert = ouvert;
+  balayage = null;
+  lattes.forEach((l, i) => { l.retard = maintenant + i * 35; });
 }
 
 // ---------- caméra ----------
@@ -416,7 +387,6 @@ async function demarrerCamera(id) {
     video = v;
     erreurCamera = '';
     grisPrec = null;
-    historiqueMouv = [];
     const piste = flux.getVideoTracks()[0];
     cameraId = piste && piste.getSettings ? piste.getSettings().deviceId : id;
     if (cameraId) sauverPreference(cameraId);
@@ -430,7 +400,7 @@ async function demarrerCamera(id) {
 
 function arreterCamera() {
   if (flux) flux.getTracks().forEach(t => t.stop());
-  flux = null; video = null; mains = []; pointeurs.forEach((p, id) => { if (id !== 'souris') pointeurs.delete(id); });
+  flux = null; video = null; mains = []; suiveurs.forEach((s, id) => { if (id !== 'souris') suiveurs.delete(id); });
 }
 
 async function listerCameras() {
@@ -462,23 +432,13 @@ function lireMains(maintenant) {
   let r;
   try { r = det.detectForVideo(video, performance.now()); } catch (e) { return; }
   mains = (r && r.landmarks) || [];
+  if (mains.length) dernierActif = maintenant;
   mains.forEach((lm, h) => {
-    const pos = k => ({ x: (1 - lm[k].x) * width, y: lm[k].y * height }); // l'image est en miroir
-    const palm = pos(REGLAGES.paume);
-    majPointeurLisse('paume' + h, palm.x, palm.y, maintenant, { bras: true, doigts: false, seuilBras: REGLAGES.vitesseBrasMain });
-    for (const k of REGLAGES.doigts) {
-      const q = pos(k);
-      majPointeurLisse('doigt' + h + '_' + k, q.x, q.y, maintenant, { bras: false, doigts: true, seuilBras: REGLAGES.vitesseBrasMain, verrou: REGLAGES.verrouDoigtMs });
-    }
+    const y = lm.reduce((t, q) => t + q.y, 0) / lm.length * height; // hauteur moyenne de la main
+    const prec = suiveurs.get('main' + h);
+    const lisse = prec ? prec.y + (y - prec.y) * REGLAGES.lissageMain : y;
+    suivre('main' + h, lisse, maintenant, REGLAGES.balayage.main);
   });
-}
-
-// Lisse un peu la position (les points de la main tremblent) avant de la passer au pointeur.
-function majPointeurLisse(id, x, y, maintenant, opt) {
-  const p = pointeurs.get(id);
-  const a = REGLAGES.lissageMain;
-  if (p) { x = p.x + (x - p.x) * a; y = p.y + (y - p.y) * a; }
-  majPointeur(id, x, y, maintenant, opt);
 }
 
 function lireMouvement(maintenant) {
@@ -490,13 +450,8 @@ function lireMouvement(maintenant) {
   if (grisPrec) {
     const r = analyserMouvement(gris, grisPrec, m.seuilPixel, m.largeur, m.hauteur);
     mouv = { masse: r.masse, cx: 1 - r.cx, cy: r.cy }; // l'image est en miroir
-    if (r.masse >= m.masseMin && r.masse <= m.masseMax) historiqueMouv.push({ t: maintenant, cx: mouv.cx, cy: mouv.cy });
-    historiqueMouv = historiqueMouv.filter(p => maintenant - p.t <= m.fenetre);
-    const bras = detecterBras(historiqueMouv, m.trajet);
-    if (bras && maintenant > verrouBras) {
-      declencherBras(bras.y * height, bras.sens, maintenant);
-      historiqueMouv = [];
-    }
+    if (r.masse >= m.masseCapture) dernierActif = maintenant;
+    if (r.masse >= m.masseMin && r.masse <= m.masseMax) suivre('mouvement', mouv.cy * height, maintenant, REGLAGES.balayage.mouvement);
   }
   grisPrec = gris;
 }
@@ -504,8 +459,17 @@ function lireMouvement(maintenant) {
 // ---------- lattes ----------
 
 function mettreAJourLattes(maintenant, dt) {
+  // où chaque latte veut aller: là où le geste est passé, le nouvel état; ailleurs, le dernier état atteint
+  const ancien = etatOuvert ? 0 : 1;
   for (const l of lattes) {
-    if (l.attente && maintenant >= l.attente.t) { l.cible = l.attente.cible; l.attente = null; }
+    if (maintenant < l.retard) continue;
+    let voulu = ancien;
+    if (balayage) {
+      const c = l.y0 + l.h / 2;
+      const passee = balayage.dir > 0 ? (c >= balayage.ancre && c <= balayage.front) : (c <= balayage.ancre && c >= balayage.front);
+      if (passee) voulu = balayage.ouvrir ? 0 : 1;
+    }
+    l.cible = voulu;
   }
   // chaque latte est tirée vers sa cible par un ressort, et vers ses voisines par le couplage
   const n = lattes.length, kc = REGLAGES.couplage;
@@ -519,16 +483,10 @@ function mettreAJourLattes(maintenant, dt) {
   }
 }
 
-function fermerTout(maintenant) {
-  lattes.forEach((l, i) => {
-    l.attente = { t: maintenant + i * 35, cible: 1 };
-    l.verrou = maintenant + REGLAGES.verrouMs;
-  });
-}
-
 function toutFerme() {
-  return lattes.every(l => ouverture(l.a) < 0.15 && Math.abs(l.cible) >= 0.5 && !l.attente);
+  return !etatOuvert && !balayage && lattes.every(l => ouverture(l.a) < 0.15 && l.cible === 1 && maintenantMs() >= l.retard);
 }
+const maintenantMs = () => millis();
 
 // Le contenu change seulement quand le store est refermé: la personne ne voit pas la coupure.
 function gererChangement(maintenant) {
@@ -538,13 +496,9 @@ function gererChangement(maintenant) {
     if (!contenu.vuDepuis && ouvert > 0.4) contenu.vuDepuis = maintenant;
     if (!contenu.vuDepuis || maintenant - contenu.vuDepuis < contenu.tenue) return;
   }
-  if (!pendantChangement) return;
-  if (toutFerme()) {
-    nouveauContenu(maintenant);
-    pendantChangement = false;
-  } else if (maintenant - dernierGeste > REGLAGES.fermetureAuto && !trait.actif && !lattes.some(l => l.attente)) {
-    fermerTout(maintenant);
-  }
+  if (!pendantChangement || !toutFerme()) return;
+  nouveauContenu(maintenant);
+  pendantChangement = false;
 }
 
 // ---------- contenus ----------
@@ -607,7 +561,7 @@ function nouveauContenu(maintenant) {
 function noterVisage() {
   const immobile = borne(1 - mouv.masse / 0.08, 0, 1);
   const det = window.detecteurVisage;
-  if (!det) return mouv.masse < 0.05 ? immobile : null;
+  if (!det) return mouv.masse < 0.05 ? { score: immobile, ovale: null } : null;
   let r;
   try { r = det.detectForVideo(video, performance.now()); } catch (e) { return null; }
   const lm = r && r.faceLandmarks && r.faceLandmarks[0];
@@ -623,20 +577,25 @@ function noterVisage() {
     const clign = n => (bs.find(c => c.categoryName === n) || { score: 0 }).score;
     ouverts = 1 - (clign('eyeBlinkLeft') + clign('eyeBlinkRight')) / 2;
   }
-  return 0.4 * borne(taille / 0.5, 0, 1) + 0.2 * centre + 0.25 * ouverts + 0.15 * immobile;
+  return {
+    score: 0.4 * borne(taille / 0.5, 0, 1) + 0.2 * centre + 0.25 * ouverts + 0.15 * immobile,
+    ovale: ovaleVisage(lm, REGLAGES.capture.elargir)
+  };
 }
 
-// Toutes les quelques secondes, garde en mémoire une image de la caméra si elle montre bien un visage.
+// Toutes les quelques secondes, garde en mémoire une image de la caméra si elle montre bien un visage,
+// et seulement quand rien ne bouge dans l'image: ni main ni bras en l'air, pas de geste en cours.
 function surveillerVisage(maintenant) {
   if (!video || video.readyState < 2 || !video.videoWidth) return;
   if (maintenant - derniereCapture < REGLAGES.capture.intervalle) return;
+  if (balayage || maintenant - dernierActif < REGLAGES.capture.calme) return;
   derniereCapture = maintenant;
-  const score = noterVisage();
-  if (score === null) return;
+  const note = noterVisage();
+  if (note === null) return;
   const cv = document.createElement('canvas');
   cv.width = video.videoWidth; cv.height = video.videoHeight;
   cv.getContext('2d').drawImage(video, 0, 0);
-  captures.push({ cv, t: maintenant, score });
+  captures.push({ cv, t: maintenant, score: note.score, ovale: note.ovale });
   if (captures.length > REGLAGES.capture.max) {
     let pire = 0;
     captures.forEach((c, i) => { if (c.score < captures[pire].score) pire = i; });
@@ -644,12 +603,56 @@ function surveillerVisage(maintenant) {
   }
 }
 
-// Le meilleur visage parmi ceux pris il y a assez longtemps (sinon parmi tous).
+// Le meilleur visage parmi ceux pris il y a assez longtemps (sinon parmi tous), avec le fond flouté.
 function choisirVisage(maintenant) {
   const vieux = captures.filter(c => maintenant - c.t >= REGLAGES.capture.ageMin);
   const lot = vieux.length ? vieux : captures;
   if (!lot.length) return null;
-  return lot.reduce((a, b) => (b.score > a.score ? b : a)).cv;
+  return composerPortrait(lot.reduce((a, b) => (b.score > a.score ? b : a)));
+}
+
+// Fond flou (image réduite puis agrandie, ce qui marche partout), visage net avec un bord adouci.
+function composerPortrait(c) {
+  const w = c.cv.width, h = c.cv.height;
+  const creer = (cw, ch) => { const k = document.createElement('canvas'); k.width = cw; k.height = ch; return k; };
+  const f = REGLAGES.capture.flouFond;
+  const petit = creer(Math.max(2, Math.round(w / f)), Math.max(2, Math.round(h / f)));
+  const pctx = petit.getContext('2d');
+  pctx.imageSmoothingQuality = 'high';
+  pctx.drawImage(c.cv, 0, 0, petit.width, petit.height);
+  const sortie = creer(w, h);
+  const ctx = sortie.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(petit, 0, 0, w, h);
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.fillRect(0, 0, w, h);
+
+  // contour du visage, ou une ellipse au centre quand on ne l'a pas (pas de détecteur)
+  const pts = c.ovale || Array.from({ length: 36 }, (_, i) => {
+    const t = i / 36 * Math.PI * 2;
+    return { x: 0.5 + Math.cos(t) * 0.17, y: 0.46 + Math.sin(t) * 0.28 };
+  });
+  // masque adouci: on dessine le contour hors du canvas, seule son ombre floue y entre
+  const masque = creer(w, h);
+  const mctx = masque.getContext('2d');
+  mctx.shadowColor = '#fff';
+  mctx.shadowBlur = h * 0.05;
+  mctx.shadowOffsetX = w * 3;
+  mctx.fillStyle = '#fff';
+  for (let k = 0; k < 2; k++) {
+    mctx.beginPath();
+    pts.forEach((p, i) => { if (i) mctx.lineTo(p.x * w - w * 3, p.y * h); else mctx.moveTo(p.x * w - w * 3, p.y * h); });
+    mctx.closePath();
+    mctx.fill();
+  }
+  const net = creer(w, h);
+  const nctx = net.getContext('2d');
+  nctx.drawImage(c.cv, 0, 0);
+  nctx.globalCompositeOperation = 'destination-in';
+  nctx.drawImage(masque, 0, 0);
+  ctx.drawImage(net, 0, 0);
+  return sortie;
 }
 
 async function chargerManifeste() {
@@ -811,7 +814,7 @@ function dessinerApercuCamera(ctx) {
   mains.forEach(lm => {
     ctx.fillStyle = 'rgba(80,220,255,0.95)';
     lm.forEach((q, k) => {
-      const r = REGLAGES.doigts.includes(k) ? 4 : (k === REGLAGES.paume ? 5 : 1.8);
+      const r = 2.5;
       ctx.beginPath(); ctx.arc(x0 + (1 - q.x) * w, y0 + q.y * h, r, 0, Math.PI * 2); ctx.fill();
     });
   });
@@ -830,11 +833,10 @@ function dessinerAides() {
   fill(255, 120);
   textAlign(LEFT, TOP);
   textSize(13);
-  const ouvertes = lattes.filter(l => Math.abs(l.cible) < 0.5).length;
   text('a: aides   f: plein écran   v: aperçu caméra   k: autre caméra   n: contenu suivant   r: recommencer', 16, 14);
-  text('Souris: lente = doigt (trois lattes à la fois), rapide = bras (zone en vague). Caméra: doigts et bras', 16, 34);
-  text('Lattes ouvertes ' + ouvertes + '/' + lattes.length + '   balayages ' + balayages + '   contenu ' + indexContenu + ' (étape ' + Math.min(etape, SEQ.length) + '/' + SEQ.length + ')'
-    + '   prochain changement après ' + requis + ' balayages (' + compte + ' faits)', 16, 54);
+  text('Balayage: traverser le cadre de haut en bas ou de bas en haut (souris, main ou bras devant la caméra). Chaque balayage ouvre, puis ferme le store.', 16, 34);
+  text('Store ' + (etatOuvert ? 'ouvert' : 'fermé') + (balayage ? ' (balayage en cours)' : '') + '   balayages ' + balayages + '   contenu ' + indexContenu + ' (étape ' + Math.min(etape, SEQ.length) + '/' + SEQ.length + ')'
+    + '   changement après ' + requis + ' fermeture(s), ' + compte + ' faite(s)', 16, 54);
   text('Médias chargés: ' + medias.filter(m => m.pret).length + '/' + medias.length, 16, 74);
   let cam;
   if (erreurCamera) cam = 'Caméra: ' + erreurCamera;
@@ -857,4 +859,4 @@ function dessinerAides() {
 }
 
 // Pour tester la logique sans navigateur (node).
-if (typeof module !== 'undefined') module.exports = { choisirVisage, deroulerSequence, tirerN, ouverture, balayagesRequis, melanger, borne, analyserMouvement, detecterBras };
+if (typeof module !== 'undefined') module.exports = { choisirVisage, deroulerSequence, tirerN, ouverture, balayagesRequis, melanger, borne, analyserMouvement, ovaleVisage };
