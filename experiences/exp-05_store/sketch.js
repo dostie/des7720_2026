@@ -23,7 +23,7 @@ const VERSION = {
 const REGLAGES = {
   manifeste: 'medias.json',  // liste des images et clips (voir README)
   hauteurLatte: 64,          // px: hauteur cible d'une latte (leur nombre s'ajuste pour remplir l'écran)
-  plafond: 0.965,            // part de la latte visible quand elle est fermée: le reste laisse filtrer une fente de lumière
+  plafond: 0.98,             // part de la latte visible quand elle est fermée: le reste laisse filtrer une fente de lumière
   raideur: 60,               // ressort: plus grand = plus vif
   amortissement: 9,          // ressort: plus petit = plus de rebond
   couplage: 28,              // les lattes se tirent les unes les autres (comme les cordons d'un vrai store): plus grand = plus solidaires
