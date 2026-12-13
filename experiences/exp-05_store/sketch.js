@@ -12,9 +12,9 @@
 // Version affichée dans l'aide (touche a). À mettre à jour à chaque changement, avec les mêmes numéros que le README et le journal.
 // Le build (date et heure) se lit tout seul: c'est la date de modification de sketch.js.
 const VERSION = {
-  numero: 'v8',
+  numero: 'v9',
   modifs: [
-    'les photos en ligne entrent dans le tirage dès qu\'elles sont chargées (avant, elles attendaient la fin d\'un tour des images locales)'
+    'avec le réseau, toutes les images viennent de Picsum, une nouvelle photo à chaque fois; sans réseau, tes images locales'
   ]
 };
 
@@ -84,8 +84,10 @@ const REGLAGES = {
   // photos en ligne (Picsum, des photos Unsplash au hasard, sans clé): mêlées aux images locales quand le réseau répond
   enLigne: {
     actif: true,             // false = seulement les médias du dépôt
-    part: 0.33,              // part des images qui viennent d'en ligne (0.33 = une sur trois)
-    max: 12,                 // nombre maximal de photos en ligne par session
+    toujours: true,          // true = toutes les images viennent d'en ligne, une nouvelle photo à chaque fois; les locales servent sans réseau
+    reserve: 8,              // photos en ligne chargées d'avance (remplacées à mesure qu'on les montre)
+    part: 0.33,              // si `toujours` est false: part des images qui viennent d'en ligne (0.33 = une sur trois)
+    max: 12,                 // si `toujours` est false: nombre maximal de photos en ligne
     url: 'https://picsum.photos/seed/{graine}/1600/900'
   },
   tenueVisage: 9000,         // ms: le visage reste derrière le store au moins ce temps après avoir été vu, même si on balaie
@@ -532,6 +534,17 @@ function prochainMedia(type) {
     if (type) return null;
     return prochainMedia(t === 'image' ? 'video' : 'image');
   }
+  // toutes les images viennent d'en ligne tant qu'une photo est prête: une nouvelle photo à chaque fois
+  if (t === 'image' && REGLAGES.enLigne.actif && REGLAGES.enLigne.toujours) {
+    const neuves = prets.filter(k => medias[k].enLigne && !medias[k].montree);
+    if (neuves.length) {
+      const k = neuves[Math.floor(Math.random() * neuves.length)];
+      medias[k].montree = true;
+      ajouterUneEnLigne(); // la réserve se remplit pour la suivante
+      dernierMedia = k;
+      return medias[k];
+    }
+  }
   // tirage au hasard parmi les médias prêts pas encore montrés dans ce tour; un média qui finit de charger
   // en retard (photo en ligne) entre donc tout de suite dans le tirage
   let reste = prets.filter(i => !vus[t].has(i));
@@ -701,13 +714,15 @@ function ajouterEnLigne() {
   const o = REGLAGES.enLigne;
   if (!o.actif || navigator.onLine === false) return;
   const locales = medias.filter(m => m.type === 'image').length;
-  const n = Math.min(o.max, Math.round(locales * o.part / (1 - o.part)));
-  const base = Math.random().toString(36).slice(2, 8);
-  for (let i = 0; i < n; i++) {
-    const m = chargerMedia({ type: 'image', fichier: o.url.replace('{graine}', base + i) });
-    m.enLigne = true;
-    medias.push(m);
-  }
+  const n = o.toujours ? o.reserve : Math.min(o.max, Math.round(locales * o.part / (1 - o.part)));
+  for (let i = 0; i < n; i++) ajouterUneEnLigne();
+}
+
+function ajouterUneEnLigne() {
+  const graine = Math.random().toString(36).slice(2, 10);
+  const m = chargerMedia({ type: 'image', fichier: REGLAGES.enLigne.url.replace('{graine}', graine) });
+  m.enLigne = true;
+  medias.push(m);
 }
 
 function chargerMedia(e) {
