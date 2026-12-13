@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>exp-07, Décape</title>
+  <style>
+    html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
+    canvas { display: block; }
+  </style>
+  <script src="../../libs/p5.min.js"></script>
+
+  <!-- Détection des mains (doigts) et du visage (choix de la capture): MediaPipe Tasks Vision 1.3.0, copié localement dans ../../libs/mediapipe/ -->
+  <script type="module">
+    import { FilesetResolver, HandLandmarker, FaceLandmarker } from '../../libs/mediapipe/vision_bundle.mjs';
+
+    // Modèle local d'abord (versionné dans libs/mediapipe/), sinon repli sur le serveur de Google.
+    const MODELES = [
+      '../../libs/mediapipe/hand_landmarker.task',
+      'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
+    ];
+
+    async function init() {
+      try {
+        const fileset = await FilesetResolver.forVisionTasks('../../libs/mediapipe/wasm');
+        for (const delegate of ['GPU', 'CPU']) {
+          for (const modele of MODELES) {
+            try {
+              window.detecteurMain = await HandLandmarker.createFromOptions(fileset, {
+                baseOptions: { modelAssetPath: modele, delegate },
+                runningMode: 'VIDEO',
+                numHands: 2,
+                minHandDetectionConfidence: 0.5,
+                minHandPresenceConfidence: 0.5,
+                minTrackingConfidence: 0.5
+              });
+              console.log('Détecteur de main prêt:', modele, delegate);
+              return;
+            } catch (e) {
+              console.warn('Essai échoué:', modele, delegate, e);
+            }
+          }
+        }
+        window.erreurMain = 'modèle introuvable';
+      } catch (e) {
+        window.erreurMain = String(e);
+      }
+    }
+    init();
+
+    // Visage: sert seulement à choisir une bonne image (visage de face, yeux ouverts, immobile).
+    const MODELES_VISAGE = [
+      '../../libs/mediapipe/face_landmarker.task',
+      'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'
+    ];
+
+    async function initVisage() {
+      try {
+        const fileset = await FilesetResolver.forVisionTasks('../../libs/mediapipe/wasm');
+        for (const delegate of ['GPU', 'CPU']) {
+          for (const modele of MODELES_VISAGE) {
+            try {
+              window.detecteurVisage = await FaceLandmarker.createFromOptions(fileset, {
+                baseOptions: { modelAssetPath: modele, delegate },
+                runningMode: 'VIDEO',
+                numFaces: 1,
+                outputFaceBlendshapes: true
+              });
+              console.log('Détecteur de visage prêt:', modele, delegate);
+              return;
+            } catch (e) {
+              console.warn('Essai échoué:', modele, delegate, e);
+            }
+          }
+        }
+        window.erreurVisage = 'modèle introuvable';
+      } catch (e) {
+        window.erreurVisage = String(e);
+      }
+    }
+    initVisage();
+  </script>
+  <script src="sketch.js"></script>
+</head>
+<body></body>
+</html>
