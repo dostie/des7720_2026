@@ -39,11 +39,13 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 | v9 | Avec le réseau, toutes les images viennent de Picsum (une nouvelle photo à chaque fois, réserve de 8 chargées d'avance); sans réseau, les images locales | | |
 | v10 | Écran d'entrée: un clic demande la caméra, le micro et le son; le son des clips passe à travers le store (silence fermé, plein volume ouvert). Les placeholders sont remplacés par 23 photos hétéroclites (objets étranges, bêtes, nourriture, paysages, deux gros plans recadrés) et 2 clips de 6 s (métadonnées retirées, 1920 px max, clips en webm) | | |
 | v11 | Une image est préchargée derrière le store dès l'ouverture de la page; pas de vidéos pour l'instant (réglage `videos.actif`) | | |
+| v12 | Le store bouge d'un seul bloc (toutes les lattes suivent le geste avec une vague douce); le visage reste aussi longtemps que les autres images; l'image change seulement une fois le store refermé et immobile | | |
 
 ## Accidents et surprises
 - v3, vu sur une capture d'écran: après le rouge et le bleu, plus rien ne changeait pendant 40 s. Les mains vues par la caméra prolongeaient le balayage sans fin, donc rien n'était compté et le store ne se refermait jamais seul. Les lattes bougeaient aussi chacune pour soi, en bandes irrégulières. Corrigé en v4.
 - v4, vu sur une capture: souris et bras étaient frustrants, car chaque latte devait être touchée une à une et un balayage partiel changeait quand même l'image. Le portrait contenait aussi un bras levé et la pièce en désordre derrière. Corrigé en v5: le geste se compte seulement quand il traverse le cadre, et le portrait ne se prend que sans main ni mouvement dans l'image.
 - v7: les photos de Picsum n'apparaissaient jamais. La file d'images était mélangée une seule fois, avec seulement les images déjà chargées; les photos en ligne, plus lentes, n'y entraient qu'après un tour complet des 24 images locales. Corrigé en v8 par un tirage au hasard parmi les médias prêts.
+- v11, vu à l'essai: chaque latte suivait le geste pour elle-même. Une partie de l'image se découvrait pendant que d'autres lattes restaient fermées, et au balayage suivant elles faisaient l'inverse. Corrigé en v12: le store est un seul objet, toutes les lattes vont du même état au même état.
 
 ## Prochaine piste
 - Clips vidéo et script des médias.

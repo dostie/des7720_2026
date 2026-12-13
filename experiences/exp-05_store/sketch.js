@@ -12,10 +12,11 @@
 // Version affichée dans l'aide (touche a). À mettre à jour à chaque changement, avec les mêmes numéros que le README et le journal.
 // Le build (date et heure) se lit tout seul: c'est la date de modification de sketch.js.
 const VERSION = {
-  numero: 'v11',
+  numero: 'v12',
   modifs: [
-    'une image est préchargée derrière le store dès l\'ouverture de la page (les fentes de lumière la laissent deviner)',
-    'pas de vidéos pour l\'instant (réglage `videos.actif`)'
+    'le store bouge d\'un seul bloc: toutes les lattes suivent le geste avec une vague douce, plus de lattes qui restent en arrière',
+    'le visage reste aussi longtemps que les autres images: balayer pour ouvrir garde l\'image, balayer pour fermer la change',
+    'l\'image ne change qu\'une fois le store refermé et immobile (délai), et un nouveau balayage attend jusque-là'
   ]
 };
 
@@ -33,6 +34,8 @@ const REGLAGES = {
     recul: 0.07,             // un retour en arrière plus petit que ça est un tremblement, pas un demi-tour
     repos: 1500,             // ms sans mouvement: le balayage commencé est abandonné et les lattes reviennent
     vagueMs: 60,             // ms de décalage par 100 px: à l'arrivée, les lattes restantes finissent de basculer en vague
+    onde: 0.35,              // le store bouge d'un seul bloc; ce décalage (0 à 1) fait courir une vague douce le long du geste
+    delaiChangement: 350,    // ms: le store doit être refermé depuis ce temps avant que l'image change
     verrou: 500,             // ms après un balayage avant d'en accepter un autre
     // trajet = part de la hauteur à traverser, zone = part du bord à atteindre pour que la traversée compte
     souris: { trajet: 0.5, zone: 0.12 },
@@ -69,8 +72,7 @@ const REGLAGES = {
     debut: 0.1,              // chance qu'un contenu soit un visage, juste après le premier
     fin: 0.5,                // chance après `montee` ms de jeu
     montee: 150000,          // ms de jeu pour passer de `debut` à `fin`
-    ecartMin: 2,             // contenus minimum entre deux visages
-    tenue: 4500              // ms: durée des visages suivants (le premier reste `tenueVisage`)
+    ecartMin: 2              // contenus minimum entre deux visages
   },
   // capture discrète du visage, gardée en mémoire seulement (jamais enregistrée, jamais envoyée)
   capture: {
@@ -97,7 +99,6 @@ const REGLAGES = {
     courbe: 1.6,             // plus grand = le son reste étouffé plus longtemps quand le store s'ouvre
     fondu: 0.15              // part de l'ouverture sous laquelle le clip est muet
   },
-  tenueVisage: 9000,         // ms: le visage reste derrière le store au moins ce temps après avoir été vu, même si on balaie
 
   // rythme après la séquence: nombre de balayages avant de changer de contenu
   rythme: { debut: 1, fin: 3, montee: 8, alea: 1 }, // de `debut` à `fin` en `montee` contenus, plus ou moins `alea`
@@ -210,6 +211,8 @@ let requis = 1;              // fermetures à faire avant le prochain changement
 let pendantChangement = false;
 let etatOuvert = false;      // dernier état atteint par un balayage complet
 let balayage = null;         // traversée en cours: { source, dir, ancre, front, ouvrir, maj }
+let verrouChangement = 0;      // tant que l'image n'a pas changé, un nouveau balayage attend (au plus jusqu'à ce moment)
+let finFermeture = 0;        // moment où le dernier balayage de fermeture s'est terminé
 let verrouBalayage = 0;      // pas de nouveau balayage avant ce moment
 let dernierActif = 0;        // dernière fois qu'une main ou un mouvement était vu dans l'image
 const suiveurs = new Map();  // un par source (souris, mains, mouvement): { y, dir, ancre, extreme, t }
@@ -420,6 +423,8 @@ function suivre(id, y, maintenant, cfg) {
   if (balayage && balayage.source === id) {
     balayage.front = s.extreme;
     balayage.maj = maintenant;
+    const debut = REGLAGES.balayage.debut * height, fin = cfg.trajet * height;
+    balayage.p = borne((trajet - debut) / Math.max(1, fin - debut), 0, 1); // avancement du store, de 0 (état d'avant) à 1 (nouvel état)
     const bord = s.dir > 0 ? s.extreme >= height * (1 - cfg.zone) : s.extreme <= height * cfg.zone;
     if (bord && trajet >= cfg.trajet * height) terminerBalayage(maintenant);
   }
@@ -427,23 +432,26 @@ function suivre(id, y, maintenant, cfg) {
 
 function commencerBalayage(id, s, maintenant) {
   if (balayage || maintenant < verrouBalayage) return;
-  balayage = { source: id, dir: s.dir, ancre: s.ancre, front: s.extreme, ouvrir: !etatOuvert, maj: maintenant };
+  if (pendantChangement && maintenant < verrouChangement) return; // l'image n'a pas encore changé: on attend, pour ne jamais la changer en plein geste
+  balayage = { source: id, dir: s.dir, ancre: s.ancre, front: s.extreme, ouvrir: !etatOuvert, maj: maintenant, p: 0 };
   premierGeste(maintenant);
 }
 
 // La traversée est allée au bout: le store prend son nouvel état, les lattes restantes basculent en vague.
 function terminerBalayage(maintenant) {
   etatOuvert = balayage.ouvrir;
-  const voulu = etatOuvert ? 0 : 1;
-  for (const l of lattes) {
-    if (l.cible !== voulu) l.retard = maintenant + Math.abs(l.y0 + l.h / 2 - balayage.front) * REGLAGES.balayage.vagueMs / 100;
-  }
+  const n = lattes.length;
+  lattes.forEach((l, i) => { // le store termine d'un seul bloc, avec la même vague que pendant le geste
+    const q = balayage.dir > 0 ? i / (n - 1) : 1 - i / (n - 1);
+    l.retard = maintenant + q * 150;
+  });
   balayage = null;
   verrouBalayage = maintenant + REGLAGES.balayage.verrou;
   balayages++;
   if (!etatOuvert) {
+    finFermeture = maintenant;
     compte++;
-    if (compte >= requis) pendantChangement = true;
+    if (compte >= requis) { pendantChangement = true; verrouChangement = maintenant + 2500; }
   }
   suiveurs.forEach(s => { s.dir = 0; s.ancre = s.extreme; });
 }
@@ -563,20 +571,23 @@ function lireMouvement(maintenant) {
 // ---------- lattes ----------
 
 function mettreAJourLattes(maintenant, dt) {
-  // où chaque latte veut aller: là où le geste est passé, le nouvel état; ailleurs, le dernier état atteint
+  // Le store est un seul objet: toutes les lattes vont du même état au même état, avec un léger décalage
+  // le long du geste. Il n'y a jamais des lattes qui ont tourné et d'autres non.
   const ancien = etatOuvert ? 0 : 1;
-  for (const l of lattes) {
-    if (maintenant < l.retard) continue;
-    let voulu = ancien;
-    if (balayage) {
-      const c = l.y0 + l.h / 2;
-      const passee = balayage.dir > 0 ? (c >= balayage.ancre && c <= balayage.front) : (c <= balayage.ancre && c >= balayage.front);
-      if (passee) voulu = balayage.ouvrir ? 0 : 1;
-    }
-    l.cible = voulu;
+  const n = lattes.length;
+  if (balayage) {
+    const nouveau = balayage.ouvrir ? 0 : 1, w = REGLAGES.balayage.onde;
+    lattes.forEach((l, i) => {
+      const q = balayage.dir > 0 ? i / (n - 1) : 1 - i / (n - 1);
+      const pi = borne(balayage.p * (1 + w) - q * w, 0, 1);
+      l.cible = ancien + (nouveau - ancien) * pi;
+    });
+  } else {
+    const voulu = ancien;
+    for (const l of lattes) if (maintenant >= l.retard) l.cible = voulu;
   }
   // chaque latte est tirée vers sa cible par un ressort, et vers ses voisines par le couplage
-  const n = lattes.length, kc = REGLAGES.couplage;
+  const kc = REGLAGES.couplage;
   const avant = lattes.map(l => l.a);
   for (let i = 0; i < n; i++) {
     const l = lattes[i];
@@ -594,13 +605,8 @@ const maintenantMs = () => millis();
 
 // Le contenu change seulement quand le store est refermé: la personne ne voit pas la coupure.
 function gererChangement(maintenant) {
-  if (contenu && contenu.tenue) {
-    // le visage doit rester assez longtemps: la minuterie démarre quand le store s'est ouvert dessus
-    const ouvert = lattes.reduce((s, l) => s + ouverture(l.a), 0) / lattes.length;
-    if (!contenu.vuDepuis && ouvert > 0.4) contenu.vuDepuis = maintenant;
-    if (!contenu.vuDepuis || maintenant - contenu.vuDepuis < contenu.tenue) return;
-  }
-  if (!pendantChangement || !toutFerme()) return;
+  // le contenu change seulement quand le store est refermé et immobile, jamais en plein balayage
+  if (!pendantChangement || !toutFerme() || maintenant - finFermeture < REGLAGES.balayage.delaiChangement) return;
   nouveauContenu(maintenant);
   pendantChangement = false;
 }
@@ -649,7 +655,7 @@ function nouveauContenu(maintenant) {
   if (e) {
     requis = tirerN(e.n, Math.random);
     if (e.couleur) c = { couleur: e.couleur };
-    else if (e.visage) c = { visageCv: choisirVisage(maintenant), tenue: REGLAGES.tenueVisage };
+    else if (e.visage) c = { visageCv: choisirVisage(maintenant) };
     else {
       const m = prochainMedia(e.media);
       if (m) c = { media: m };
@@ -659,7 +665,7 @@ function nouveauContenu(maintenant) {
     requis = balayagesRequis(indexContenu - SEQ.length, REGLAGES.rythme, Math.random);
     const v = REGLAGES.visages;
     if (captures.length && depuisVisage >= v.ecartMin && Math.random() < probaVisage(maintenant - debutJeu, v)) {
-      c = { visageCv: choisirVisage(maintenant), tenue: v.tenue };
+      c = { visageCv: choisirVisage(maintenant) };
     } else {
       const m = prochainMedia();
       if (m) c = { media: m };
