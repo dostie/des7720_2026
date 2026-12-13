@@ -12,10 +12,11 @@
 // Version affichée dans l'aide (touche a). À mettre à jour à chaque changement, avec les mêmes numéros que le README et le journal.
 // Le build (date et heure) se lit tout seul: c'est la date de modification de sketch.js.
 const VERSION = {
-  numero: 'v2',
+  numero: 'v3',
   modifs: [
-    'séquence écrite derrière le store: couleurs unies, un clip, des images, puis la place du visage',
-    'le visage (pour l\'instant une carte) reste affiché au moins 9 s avant de changer'
+    'la caméra s\'active dès l\'ouverture de la page (souris et mouvement fonctionnent tout de suite)',
+    'capture discrète du visage pendant le jeu, gardée en mémoire seulement, révélée à la fin de la séquence',
+    'moins de balayages par contenu: 1 à 2, le store se referme seul après 1,5 s'
   ]
 };
 
@@ -53,22 +54,29 @@ const REGLAGES = {
   // Ce qu'il y a derrière le store, dans l'ordre. `n` = nombre de balayages avant de passer à la suite.
   //   { couleur: '#rrggbb' }  un aplat    { media: 'video' | 'image' }  le prochain clip ou la prochaine image (mélangés)
   //   `fois: 14` répète l'étape 14 fois; `n: [1, 3]` tire le nombre de balayages au hasard entre 1 et 3
-  //   { visage: true }        le visage du joueur (pour l'instant une carte à la place de la capture)
+  //   { visage: true }        le visage du joueur, pris discrètement pendant le jeu (sauté s'il n'y a pas de capture)
   // Une fois la séquence finie, le store continue avec des images et des clips au hasard (`rythme`).
   sequence: [
-    { couleur: '#d8452b', n: 2 },
-    { couleur: '#2447a8', n: 2 },
-    { couleur: '#e8b923', n: 2 },
-    { couleur: '#1f6b4f', n: 2 },
-    { media: 'video', n: 3 },
-    { media: 'image', fois: 14, n: [1, 3] },
+    { couleur: '#d8452b', n: 1 },
+    { couleur: '#2447a8', n: 1 },
+    { couleur: '#e8b923', n: 1 },
+    { couleur: '#1f6b4f', n: 1 },
+    { media: 'video', n: 2 },
+    { media: 'image', fois: 14, n: [1, 2] },
     { visage: true, n: 1 }
   ],
+  // capture discrète du visage, gardée en mémoire seulement (jamais enregistrée, jamais envoyée)
+  capture: {
+    intervalle: 3000,        // ms entre deux essais de capture
+    max: 8,                  // images gardées (on jette la moins bonne)
+    ageMin: 8000,            // ms: on préfère une image prise avant ce délai, pour que la personne ait oublié
+    tailleMin: 0.2           // hauteur minimale du visage, en part de l'image
+  },
   tenueVisage: 9000,         // ms: le visage reste derrière le store au moins ce temps après avoir été vu, même si on balaie
 
   // rythme après la séquence: nombre de balayages avant de changer de contenu
-  rythme: { debut: 2, fin: 7, montee: 8, alea: 1 }, // de `debut` à `fin` en `montee` contenus, plus ou moins `alea`
-  fermetureAuto: 2600,       // ms: si le contenu doit changer mais que le store reste ouvert, il se referme tout seul
+  rythme: { debut: 1, fin: 3, montee: 8, alea: 1 }, // de `debut` à `fin` en `montee` contenus, plus ou moins `alea`
+  fermetureAuto: 1500,       // ms: si le contenu doit changer mais que le store reste ouvert, il se referme tout seul
   fondu: 450,                // ms: fondu d'un contenu à l'autre
   lumiere: ['#fff6e2', '#ffd9a0', '#ffb978'] // la lumière qui filtre avant le premier balayage
 };
@@ -86,7 +94,7 @@ function deroulerSequence(seq) {
 // Nombre de balayages d'une étape: un nombre, ou une plage [min, max] tirée au hasard.
 function tirerN(n, aleatoire) {
   if (Array.isArray(n)) return n[0] + Math.floor(aleatoire() * (n[1] - n[0] + 1));
-  return n || 2;
+  return n || 1;
 }
 
 // 0 = fermée, 1 = de profil (ouverte)
@@ -97,7 +105,7 @@ function balayagesRequis(n, r, aleatoire) {
   const t = borne(n / r.montee, 0, 1);
   const base = Math.round(r.debut + (r.fin - r.debut) * t);
   const alea = Math.round((aleatoire() * 2 - 1) * r.alea);
-  return Math.max(2, base + alea);
+  return Math.max(1, base + alea);
 }
 
 // Mélange sans répéter le dernier contenu vu.
@@ -192,6 +200,8 @@ let mouv = { masse: 0, cx: 0.5, cy: 0.5 };
 let historiqueMouv = [];
 let grisPrec = null;
 let petitCv = null, petitCtx = null;
+let captures = [];           // visages gardés en mémoire: { cv, t, score }
+let derniereCapture = 0;
 
 // ---------- p5 ----------
 function setup() {
@@ -207,6 +217,7 @@ function setup() {
   chargerManifeste();
   requis = tirerN(SEQ[0].n, Math.random);
   lireBuild();
+  demarrerCamera(lirePreference()); // la page demande l'accès à la caméra dès l'ouverture
 }
 
 function windowResized() {
@@ -236,6 +247,7 @@ function draw() {
   const dt = Math.min(deltaTime, 50) / 1000;
 
   lireCamera(maintenant);
+  surveillerVisage(maintenant);
   if (souris) majPointeur('souris', mouseX, mouseY, maintenant, { bras: true, doigts: true, seuilBras: REGLAGES.vitesseBras });
   oublierPointeurs(maintenant);
   finDeTrait(maintenant);
@@ -378,7 +390,7 @@ async function demarrerCamera(id) {
   demarrage = true;
   arreterCamera();
   try {
-    const contraintes = { width: { ideal: 640 }, height: { ideal: 480 } };
+    const contraintes = { width: { ideal: 1280 }, height: { ideal: 720 } };
     if (id) contraintes.deviceId = { ideal: id };
     else contraintes.facingMode = 'user';
     flux = await navigator.mediaDevices.getUserMedia({ video: contraintes, audio: false });
@@ -537,12 +549,14 @@ function prochainMedia(type) {
 
 // Le contenu de l'étape suivante de la séquence, puis des médias au hasard.
 function nouveauContenu(maintenant) {
+  // le visage est sauté quand aucune capture n'est disponible (pas de caméra, accès refusé)
+  while (SEQ[etape] && SEQ[etape].visage && !captures.length) etape++;
   const e = SEQ[etape];
   let c = null;
   if (e) {
     requis = tirerN(e.n, Math.random);
     if (e.couleur) c = { couleur: e.couleur };
-    else if (e.visage) c = { carte: 'le visage ici', tenue: REGLAGES.tenueVisage };
+    else if (e.visage) c = { visageCv: choisirVisage(maintenant), tenue: REGLAGES.tenueVisage };
     else {
       const m = prochainMedia(e.media);
       if (m) c = { media: m };
@@ -553,6 +567,7 @@ function nouveauContenu(maintenant) {
     const m = prochainMedia();
     if (m) c = { media: m };
   }
+  if (contenu && contenu.visageCv) captures = []; // le visage a été vu: on l'oublie, d'autres captures suivront
   precedent = contenu;
   contenu = c ? Object.assign(c, { entree: maintenant, vuDepuis: 0 }) : null;
   indexContenu++;
@@ -562,6 +577,58 @@ function nouveauContenu(maintenant) {
     if (precedent && precedent.media && precedent.media.type === 'video' && (!contenu || contenu.media !== precedent.media)) precedent.media.el.pause();
     precedent = null;
   }, REGLAGES.fondu + 100);
+}
+
+// ---------- capture du visage ----------
+
+// Note de 0 à 1 pour l'image courante, ou null si elle ne vaut pas la peine d'être gardée.
+// Avec le détecteur de visage: taille, centrage, yeux ouverts, immobilité. Sans lui: seulement l'immobilité.
+function noterVisage() {
+  const immobile = borne(1 - mouv.masse / 0.08, 0, 1);
+  const det = window.detecteurVisage;
+  if (!det) return mouv.masse < 0.05 ? immobile : null;
+  let r;
+  try { r = det.detectForVideo(video, performance.now()); } catch (e) { return null; }
+  const lm = r && r.faceLandmarks && r.faceLandmarks[0];
+  if (!lm) return null;
+  let x0 = 1, x1 = 0, y0 = 1, y1 = 0;
+  for (const q of lm) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+  const taille = y1 - y0;
+  if (taille < REGLAGES.capture.tailleMin) return null;
+  const centre = 1 - Math.min(1, Math.hypot((x0 + x1) / 2 - 0.5, (y0 + y1) / 2 - 0.5) / 0.5);
+  let ouverts = 1;
+  const bs = r.faceBlendshapes && r.faceBlendshapes[0] && r.faceBlendshapes[0].categories;
+  if (bs) {
+    const clign = n => (bs.find(c => c.categoryName === n) || { score: 0 }).score;
+    ouverts = 1 - (clign('eyeBlinkLeft') + clign('eyeBlinkRight')) / 2;
+  }
+  return 0.4 * borne(taille / 0.5, 0, 1) + 0.2 * centre + 0.25 * ouverts + 0.15 * immobile;
+}
+
+// Toutes les quelques secondes, garde en mémoire une image de la caméra si elle montre bien un visage.
+function surveillerVisage(maintenant) {
+  if (!video || video.readyState < 2 || !video.videoWidth) return;
+  if (maintenant - derniereCapture < REGLAGES.capture.intervalle) return;
+  derniereCapture = maintenant;
+  const score = noterVisage();
+  if (score === null) return;
+  const cv = document.createElement('canvas');
+  cv.width = video.videoWidth; cv.height = video.videoHeight;
+  cv.getContext('2d').drawImage(video, 0, 0);
+  captures.push({ cv, t: maintenant, score });
+  if (captures.length > REGLAGES.capture.max) {
+    let pire = 0;
+    captures.forEach((c, i) => { if (c.score < captures[pire].score) pire = i; });
+    captures.splice(pire, 1);
+  }
+}
+
+// Le meilleur visage parmi ceux pris il y a assez longtemps (sinon parmi tous).
+function choisirVisage(maintenant) {
+  const vieux = captures.filter(c => maintenant - c.t >= REGLAGES.capture.ageMin);
+  const lot = vieux.length ? vieux : captures;
+  if (!lot.length) return null;
+  return lot.reduce((a, b) => (b.score > a.score ? b : a)).cv;
 }
 
 async function chargerManifeste() {
@@ -595,16 +662,18 @@ function chargerMedia(e) {
 
 // ---------- dessin ----------
 
-function dessinerMediaCouvrant(ctx, m, alpha) {
-  const el = m.el;
-  const iw = m.type === 'video' ? el.videoWidth : el.naturalWidth;
-  const ih = m.type === 'video' ? el.videoHeight : el.naturalHeight;
+function dessinerSourceCouvrante(ctx, el, iw, ih, alpha) {
   if (!iw || !ih) return;
   const echelle = Math.max(width / iw, height / ih);
   const sw = width / echelle, sh = height / echelle;
   ctx.globalAlpha = alpha;
   ctx.drawImage(el, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, width, height);
   ctx.globalAlpha = 1;
+}
+
+function dessinerMediaCouvrant(ctx, m, alpha) {
+  const el = m.el;
+  dessinerSourceCouvrante(ctx, el, m.type === 'video' ? el.videoWidth : el.naturalWidth, m.type === 'video' ? el.videoHeight : el.naturalHeight, alpha);
 }
 
 function dessinerFond(ctx, maintenant) {
@@ -620,22 +689,15 @@ function dessinerFond(ctx, maintenant) {
   if (contenu && contenuPret(contenu)) dessinerContenu(ctx, contenu, borne((maintenant - contenu.entree) / REGLAGES.fondu, 0, 1));
 }
 
-const contenuPret = c => !!(c.couleur || c.carte || (c.media && c.media.pret));
+const contenuPret = c => !!(c.couleur || c.visageCv || (c.media && c.media.pret));
 
 function dessinerContenu(ctx, c, alpha) {
   if (c.media) { dessinerMediaCouvrant(ctx, c.media, alpha); return; }
+  if (c.visageCv) { dessinerSourceCouvrante(ctx, c.visageCv, c.visageCv.width, c.visageCv.height, alpha); return; }
   ctx.globalAlpha = alpha;
   if (c.couleur) {
     ctx.fillStyle = c.couleur;
     ctx.fillRect(0, 0, width, height);
-  } else {
-    ctx.fillStyle = '#ece3d2';
-    ctx.fillRect(0, 0, width, height);
-    ctx.fillStyle = '#2a2a2c';
-    ctx.font = '600 ' + Math.round(Math.min(width * 0.06, height * 0.14)) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(c.carte, width / 2, height / 2);
   }
   ctx.globalAlpha = 1;
 }
@@ -739,7 +801,7 @@ function dessinerIndice() {
   fill(255, 80);
   textAlign(RIGHT, BOTTOM);
   textSize(12);
-  text(video ? 'a: aides' : 'clic: activer la caméra   a: aides', width - 16, height - 14);
+  text(video ? 'a: aides' : (demarrage ? 'autorise la caméra pour jouer avec le corps   a: aides' : 'clic: activer la caméra   a: aides'), width - 16, height - 14);
 }
 
 function dessinerAides() {
@@ -762,6 +824,8 @@ function dessinerAides() {
       + (window.erreurMain ? '   Modèle de main: ' + window.erreurMain : (window.detecteurMain ? '' : '   Modèle de main: chargement'));
   }
   text(cam, 16, 94);
+  text('Visages en mémoire: ' + captures.length + (window.detecteurVisage ? '' : (window.erreurVisage ? '   Détecteur de visage: ' + window.erreurVisage : '   Détecteur de visage: chargement')), 16, 114);
+  text('Une image de ton visage est gardée en mémoire pendant l\'expérience, jamais enregistrée ni envoyée.', 16, 134);
   textAlign(LEFT, BOTTOM);
   textSize(12);
   const lignes = ['Store ' + VERSION.numero + (buildInfo ? '   build ' + buildInfo : '')].concat(VERSION.modifs.map(m => '+ ' + m));
@@ -772,4 +836,4 @@ function dessinerAides() {
 }
 
 // Pour tester la logique sans navigateur (node).
-if (typeof module !== 'undefined') module.exports = { deroulerSequence, tirerN, ouverture, balayagesRequis, melanger, borne, analyserMouvement, detecterBras };
+if (typeof module !== 'undefined') module.exports = { choisirVisage, deroulerSequence, tirerN, ouverture, balayagesRequis, melanger, borne, analyserMouvement, detecterBras };
