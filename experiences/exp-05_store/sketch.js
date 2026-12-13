@@ -12,9 +12,11 @@
 // Version affichée dans l'aide (touche a). À mettre à jour à chaque changement, avec les mêmes numéros que le README et le journal.
 // Le build (date et heure) se lit tout seul: c'est la date de modification de sketch.js.
 const VERSION = {
-  numero: 'v9',
+  numero: 'v10',
   modifs: [
-    'avec le réseau, toutes les images viennent de Picsum, une nouvelle photo à chaque fois; sans réseau, tes images locales'
+    'écran d\'entrée: un clic demande la caméra, le micro et le son',
+    'le son des clips passe à travers le store: silence fermé, plein volume ouvert',
+    '23 photos hétéroclites et 2 clips à toi'
   ]
 };
 
@@ -89,6 +91,11 @@ const REGLAGES = {
     part: 0.33,              // si `toujours` est false: part des images qui viennent d'en ligne (0.33 = une sur trois)
     max: 12,                 // si `toujours` est false: nombre maximal de photos en ligne
     url: 'https://picsum.photos/seed/{graine}/1600/900'
+  },
+  son: {
+    volume: 0.85,            // volume maximal d'un clip, store grand ouvert
+    courbe: 1.6,             // plus grand = le son reste étouffé plus longtemps quand le store s'ouvre
+    fondu: 0.15              // part de l'ouverture sous laquelle le clip est muet
   },
   tenueVisage: 9000,         // ms: le visage reste derrière le store au moins ce temps après avoir été vu, même si on balaie
 
@@ -192,6 +199,10 @@ const vus = { image: new Set(), video: new Set() }; // médias déjà montrés d
 let contenu = null;          // { media, entree }: ce qui est derrière les lattes (null = seulement la lumière)
 let precedent = null;        // contenu qui s'efface pendant le fondu
 let indexContenu = 0;        // combien de contenus ont été montrés
+let entree = false;          // la personne a cliqué: caméra, micro et son sont demandés
+let audioCtx = null;         // débloqué par le clic
+let niveauMicro = 0;         // niveau sonore du micro (0 à 1), jamais enregistré
+let analyseurMicro = null, fluxMicro = null, erreurMicro = '';
 let debutJeu = 0;            // moment du premier balayage
 let depuisVisage = 99;       // contenus depuis le dernier visage
 let compte = 0;              // fermetures du store depuis le dernier changement de contenu
@@ -239,7 +250,6 @@ function setup() {
   chargerManifeste();
   requis = tirerN(SEQ[0].n, Math.random);
   lireBuild();
-  demarrerCamera(lirePreference()); // la page demande l'accès à la caméra dès l'ouverture
 }
 
 function windowResized() {
@@ -267,7 +277,16 @@ function draw() {
   const maintenant = millis();
   const dt = Math.min(deltaTime, 50) / 1000;
 
+  if (!entree) {
+    mettreAJourLattes(maintenant, dt);
+    dessinerFond(drawingContext, maintenant);
+    dessinerLattes(drawingContext);
+    dessinerEntree(drawingContext, maintenant);
+    return;
+  }
   lireCamera(maintenant);
+  lireMicro();
+  majSon();
   surveillerVisage(maintenant);
   if (souris) suivre('souris', mouseY, maintenant, REGLAGES.balayage.souris);
   abandonner(maintenant);
@@ -287,11 +306,64 @@ function draw() {
 function mouseMoved() { souris = true; }
 function mouseDragged() { souris = true; }
 function touchMoved() { souris = true; return false; }
-function mousePressed() { if (!video && !demarrage) demarrerCamera(lirePreference()); }
+function mousePressed() {
+  if (!entree) { entrer(); return; }
+  if (!video && !demarrage) demarrerCamera(lirePreference());
+}
+
+// Un clic est nécessaire: c'est lui qui permet au navigateur de jouer du son, et c'est le bon moment pour
+// demander la caméra et le micro.
+function entrer() {
+  if (entree) return;
+  entree = true;
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    audioCtx.resume();
+  } catch (e) { audioCtx = null; }
+  medias.forEach(m => { if (m.type === 'video') m.el.muted = false; });
+  demarrerCamera(lirePreference());
+  demarrerMicro();
+}
+
+async function demarrerMicro() {
+  try {
+    fluxMicro = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true }, video: false });
+    if (!audioCtx) return;
+    const src = audioCtx.createMediaStreamSource(fluxMicro);
+    analyseurMicro = audioCtx.createAnalyser();
+    analyseurMicro.fftSize = 512;
+    src.connect(analyseurMicro); // jamais relié aux haut-parleurs: on lit seulement le niveau
+  } catch (e) {
+    erreurMicro = String(e && e.message ? e.message : e);
+  }
+}
+
+// Niveau sonore du micro, juste pour l'affichage pour le moment: aucun son n'est gardé.
+function lireMicro() {
+  if (!analyseurMicro) return;
+  const d = new Uint8Array(analyseurMicro.fftSize);
+  analyseurMicro.getByteTimeDomainData(d);
+  let somme = 0;
+  for (let i = 0; i < d.length; i++) { const v = (d[i] - 128) / 128; somme += v * v; }
+  niveauMicro = borne(Math.sqrt(somme / d.length) * 4, 0, 1);
+}
+
+// Le son d'un clip passe à travers le store: silence quand il est fermé, plein volume grand ouvert.
+function majSon() {
+  const o = lattes.reduce((t, l) => t + ouverture(l.a), 0) / lattes.length;
+  const v = REGLAGES.son;
+  const gain = borne((o - v.fondu) / (1 - v.fondu), 0, 1);
+  medias.forEach(m => {
+    if (m.type !== 'video') return;
+    const actif = contenu && contenu.media === m;
+    try { m.el.volume = actif ? Math.pow(gain, v.courbe) * v.volume : 0; } catch (e) { /* iOS ignore le volume */ }
+  });
+}
 
 function keyPressed() {
   if (key === 'a' || key === 'A') afficherAides = !afficherAides;
   if (key === 'f' || key === 'F') fullscreen(!fullscreen());
+  if (!entree) { if (key === 'Enter' || key === ' ') entrer(); return; }
   if (key === 'v' || key === 'V') afficherCamera = !afficherCamera;
   if (key === 'k' || key === 'K') cameraSuivante();
   if (key === 'n' || key === 'N') { pendantChangement = true; forcerEtat(false, millis()); } // passer au contenu suivant
@@ -881,6 +953,20 @@ function dessinerApercuCamera(ctx) {
   });
 }
 
+// Avant le clic: le store fermé, le titre, et une phrase sur ce que la page va demander.
+function dessinerEntree(ctx, maintenant) {
+  noStroke();
+  textAlign(CENTER, CENTER);
+  const pulse = 210 + 45 * Math.sin(maintenant / 500);
+  fill(255, pulse);
+  textSize(Math.max(14, height * 0.022));
+  text('cliquer pour entrer', width / 2, height * 0.72);
+  fill(255, 160);
+  textSize(Math.max(11, height * 0.016));
+  text('la page va demander ta caméra, ton micro et le son', width / 2, height * 0.77);
+  text('rien n\'est enregistré ni envoyé', width / 2, height * 0.80);
+}
+
 function dessinerIndice() {
   noStroke();
   fill(255, 80);
@@ -908,6 +994,7 @@ function dessinerAides() {
       + (window.erreurMain ? '   Modèle de main: ' + window.erreurMain : (window.detecteurMain ? '' : '   Modèle de main: chargement'));
   }
   text(cam, 16, 94);
+  text('Micro: ' + (erreurMicro ? erreurMicro : (analyseurMicro ? 'actif, niveau ' + Math.round(niveauMicro * 100) + ' % (jamais enregistré)' : 'en attente')) + '   Son: ' + (audioCtx ? audioCtx.state : 'éteint'), 16, 154);
   text('Visages en mémoire: ' + captures.length + (window.detecteurVisage ? '' : (window.erreurVisage ? '   Détecteur de visage: ' + window.erreurVisage : '   Détecteur de visage: chargement')), 16, 114);
   text('Une image de ton visage est gardée en mémoire pendant l\'expérience, jamais enregistrée ni envoyée.', 16, 134);
   textAlign(LEFT, BOTTOM);
