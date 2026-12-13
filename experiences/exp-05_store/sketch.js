@@ -12,11 +12,10 @@
 // Version affichée dans l'aide (touche a). À mettre à jour à chaque changement, avec les mêmes numéros que le README et le journal.
 // Le build (date et heure) se lit tout seul: c'est la date de modification de sketch.js.
 const VERSION = {
-  numero: 'v10',
+  numero: 'v11',
   modifs: [
-    'écran d\'entrée: un clic demande la caméra, le micro et le son',
-    'le son des clips passe à travers le store: silence fermé, plein volume ouvert',
-    '23 photos hétéroclites et 2 clips à toi'
+    'une image est préchargée derrière le store dès l\'ouverture de la page (les fentes de lumière la laissent deviner)',
+    'pas de vidéos pour l\'instant (réglage `videos.actif`)'
   ]
 };
 
@@ -92,6 +91,7 @@ const REGLAGES = {
     max: 12,                 // si `toujours` est false: nombre maximal de photos en ligne
     url: 'https://picsum.photos/seed/{graine}/1600/900'
   },
+  videos: { actif: false },  // false = pas de vidéos pour l'instant (images et couleurs seulement)
   son: {
     volume: 0.85,            // volume maximal d'un clip, store grand ouvert
     courbe: 1.6,             // plus grand = le son reste étouffé plus longtemps quand le store s'ouvre
@@ -245,7 +245,7 @@ function setup() {
   petitCv.width = REGLAGES.mouvement.largeur;
   petitCv.height = REGLAGES.mouvement.hauteur;
   petitCtx = petitCv.getContext('2d', { willReadFrequently: true });
-  SEQ = deroulerSequence(REGLAGES.sequence);
+  SEQ = deroulerSequence(REGLAGES.sequence.filter(e => REGLAGES.videos.actif || e.media !== 'video'));
   reconstruire();
   chargerManifeste();
   requis = tirerN(SEQ[0].n, Math.random);
@@ -276,6 +276,7 @@ function reconstruire() {
 function draw() {
   const maintenant = millis();
   const dt = Math.min(deltaTime, 50) / 1000;
+  preparerContenuInitial(maintenant);
 
   if (!entree) {
     mettreAJourLattes(maintenant, dt);
@@ -370,6 +371,14 @@ function keyPressed() {
   if (key === 'r' || key === 'R') recommencer();
 }
 
+// Dès le début, une image est déjà derrière le store: la lumière qui filtre entre les lattes la laisse deviner.
+// Elle est choisie dès qu'une image est chargée (photo en ligne ou une des tiennes), avant même le premier clic.
+function preparerContenuInitial(maintenant) {
+  if (contenu || titreVu) return;
+  const m = prochainMedia('image');
+  if (m) contenu = { media: m, entree: maintenant - REGLAGES.fondu, vuDepuis: 0, initial: true };
+}
+
 function recommencer() {
   contenu = null; precedent = null; debutJeu = 0; depuisVisage = 99; indexContenu = 0; compte = 0; balayages = 0; etape = 0;
   pendantChangement = false; titreVu = false; titreAlpha = 1; etatOuvert = false; balayage = null; suiveurs.clear();
@@ -451,7 +460,7 @@ function premierGeste(maintenant) {
   if (titreVu) return;
   titreVu = true;
   debutJeu = maintenant;
-  nouveauContenu(maintenant);
+  if (!contenu) nouveauContenu(maintenant); // sinon l'image déjà là est révélée par ce premier balayage
 }
 
 // Met tout le store dans un état, lattes en cascade (touche n, recommencer).
@@ -600,7 +609,7 @@ function gererChangement(maintenant) {
 
 // Prochain média d'un type ('image' ou 'video'), mélangé, sans répéter le dernier. Sans type: n'importe lequel.
 function prochainMedia(type) {
-  const t = type || (Math.random() < 0.8 ? 'image' : 'video');
+  const t = type || (REGLAGES.videos.actif && Math.random() >= 0.8 ? 'video' : 'image');
   const prets = medias.map((m, i) => (m.pret && m.type === t ? i : -1)).filter(i => i >= 0);
   if (!prets.length) {
     if (type) return null;

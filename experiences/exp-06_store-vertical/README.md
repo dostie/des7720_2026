@@ -14,6 +14,7 @@ Comme Store: l'image du visage reste en mémoire pendant l'expérience, jamais e
 | Version | Changement | Effet observé | Commit |
 |---|---|---|---|
 | v0 | Lattes verticales, balayage latéral; le reste vient de Store v10 | | |
+| v1 | Une image est préchargée derrière le store dès l'ouverture; pas de vidéos pour l'instant | | |
 
 ## Accidents et surprises
 

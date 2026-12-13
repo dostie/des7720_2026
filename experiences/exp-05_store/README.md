@@ -38,6 +38,7 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 | v8 | Les photos en ligne entrent dans le tirage dès qu'elles sont chargées | | |
 | v9 | Avec le réseau, toutes les images viennent de Picsum (une nouvelle photo à chaque fois, réserve de 8 chargées d'avance); sans réseau, les images locales | | |
 | v10 | Écran d'entrée: un clic demande la caméra, le micro et le son; le son des clips passe à travers le store (silence fermé, plein volume ouvert). Les placeholders sont remplacés par 23 photos hétéroclites (objets étranges, bêtes, nourriture, paysages, deux gros plans recadrés) et 2 clips de 6 s (métadonnées retirées, 1920 px max, clips en webm) | | |
+| v11 | Une image est préchargée derrière le store dès l'ouverture de la page; pas de vidéos pour l'instant (réglage `videos.actif`) | | |
 
 ## Accidents et surprises
 - v3, vu sur une capture d'écran: après le rouge et le bleu, plus rien ne changeait pendant 40 s. Les mains vues par la caméra prolongeaient le balayage sans fin, donc rien n'était compté et le store ne se refermait jamais seul. Les lattes bougeaient aussi chacune pour soi, en bandes irrégulières. Corrigé en v4.
