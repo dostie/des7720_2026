@@ -12,11 +12,10 @@
 // Version affichée dans l'aide (touche a). À mettre à jour à chaque changement, avec les mêmes numéros que le README et le journal.
 // Le build (date et heure) se lit tout seul: c'est la date de modification de sketch.js.
 const VERSION = {
-  numero: 'v5',
+  numero: 'v6',
   modifs: [
-    'un balayage est une traversée complète du cadre (haut vers bas ou l\'inverse): à l\'arrivée tout le store termine de basculer',
-    'chaque balayage alterne ouvrir / fermer; le contenu change quand le store est refermé',
-    'capture du visage: seulement sans main ni bras dans l\'image, fond flouté, visage net'
+    'le premier visage arrive plus tôt (après environ 8 contenus)',
+    'ensuite des visages au hasard entre les images, de plus en plus souvent à mesure que la personne joue'
   ]
 };
 
@@ -62,14 +61,22 @@ const REGLAGES = {
     { couleur: '#e8b923', n: 1 },
     { couleur: '#1f6b4f', n: 1 },
     { media: 'video', n: 2 },
-    { media: 'image', fois: 14, n: [1, 2] },
-    { visage: true, n: 1 }
+    { media: 'image', fois: 3, n: 1 },
+    { visage: true, n: 1 }       // le premier visage arrive tôt, après environ 8 contenus
   ],
+  // ensuite, des images au hasard, et des visages de plus en plus souvent à mesure que la personne joue
+  visages: {
+    debut: 0.1,              // chance qu'un contenu soit un visage, juste après le premier
+    fin: 0.5,                // chance après `montee` ms de jeu
+    montee: 150000,          // ms de jeu pour passer de `debut` à `fin`
+    ecartMin: 2,             // contenus minimum entre deux visages
+    tenue: 4500              // ms: durée des visages suivants (le premier reste `tenueVisage`)
+  },
   // capture discrète du visage, gardée en mémoire seulement (jamais enregistrée, jamais envoyée)
   capture: {
     intervalle: 3000,        // ms entre deux essais de capture
     max: 8,                  // images gardées (on jette la moins bonne)
-    ageMin: 8000,            // ms: on préfère une image prise avant ce délai, pour que la personne ait oublié
+    ageMin: 5000,            // ms: on préfère une image prise avant ce délai, pour que la personne ait oublié
     tailleMin: 0.2,          // hauteur minimale du visage, en part de l'image
     calme: 900,              // ms sans main ni mouvement dans l'image avant de prendre une photo (pas de bras en l'air)
     elargir: 1.12,           // le visage net: son contour grossi de ce facteur
@@ -142,6 +149,11 @@ function ovaleVisage(lm, elargir) {
   return pts.map(p => ({ x: cx + (p.x - cx) * elargir, y: cy + (p.y - cy) * elargir }));
 }
 
+// Chance qu'un contenu au hasard soit un visage: monte avec le temps de jeu.
+function probaVisage(ms, cfg) {
+  return cfg.debut + (cfg.fin - cfg.debut) * borne(ms / cfg.montee, 0, 1);
+}
+
 function formaterBuild(d) {
   const p = n => String(n).padStart(2, '0');
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
@@ -172,6 +184,8 @@ const files = { image: [], video: [] }; // ordre de passage par type, mélangé
 let contenu = null;          // { media, entree }: ce qui est derrière les lattes (null = seulement la lumière)
 let precedent = null;        // contenu qui s'efface pendant le fondu
 let indexContenu = 0;        // combien de contenus ont été montrés
+let debutJeu = 0;            // moment du premier balayage
+let depuisVisage = 99;       // contenus depuis le dernier visage
 let compte = 0;              // fermetures du store depuis le dernier changement de contenu
 let requis = 1;              // fermetures à faire avant le prochain changement
 let pendantChangement = false;
@@ -277,7 +291,7 @@ function keyPressed() {
 }
 
 function recommencer() {
-  contenu = null; precedent = null; indexContenu = 0; compte = 0; balayages = 0; etape = 0;
+  contenu = null; precedent = null; debutJeu = 0; depuisVisage = 99; indexContenu = 0; compte = 0; balayages = 0; etape = 0;
   pendantChangement = false; titreVu = false; titreAlpha = 1; etatOuvert = false; balayage = null; suiveurs.clear();
   requis = tirerN(SEQ[0].n, Math.random);
   forcerEtat(false, millis());
@@ -356,6 +370,7 @@ function abandonner(maintenant) {
 function premierGeste(maintenant) {
   if (titreVu) return;
   titreVu = true;
+  debutJeu = maintenant;
   nouveauContenu(maintenant);
 }
 
@@ -539,9 +554,15 @@ function nouveauContenu(maintenant) {
     etape++;
   } else {
     requis = balayagesRequis(indexContenu - SEQ.length, REGLAGES.rythme, Math.random);
-    const m = prochainMedia();
-    if (m) c = { media: m };
+    const v = REGLAGES.visages;
+    if (captures.length && depuisVisage >= v.ecartMin && Math.random() < probaVisage(maintenant - debutJeu, v)) {
+      c = { visageCv: choisirVisage(maintenant), tenue: v.tenue };
+    } else {
+      const m = prochainMedia();
+      if (m) c = { media: m };
+    }
   }
+  depuisVisage = c && c.visageCv ? 0 : depuisVisage + 1;
   if (contenu && contenu.visageCv) captures = []; // le visage a été vu: on l'oublie, d'autres captures suivront
   precedent = contenu;
   contenu = c ? Object.assign(c, { entree: maintenant, vuDepuis: 0 }) : null;
@@ -859,4 +880,4 @@ function dessinerAides() {
 }
 
 // Pour tester la logique sans navigateur (node).
-if (typeof module !== 'undefined') module.exports = { choisirVisage, deroulerSequence, tirerN, ouverture, balayagesRequis, melanger, borne, analyserMouvement, ovaleVisage };
+if (typeof module !== 'undefined') module.exports = { choisirVisage, deroulerSequence, tirerN, ouverture, balayagesRequis, melanger, borne, analyserMouvement, ovaleVisage, probaVisage };
