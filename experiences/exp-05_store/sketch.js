@@ -12,8 +12,11 @@
 // Version affichée dans l'aide (touche a). À mettre à jour à chaque changement, avec les mêmes numéros que le README et le journal.
 // Le build (date et heure) se lit tout seul: c'est la date de modification de sketch.js.
 const VERSION = {
-  numero: 'v3',
+  numero: 'v4',
   modifs: [
+    'lattes reliées entre elles (couplage, un doigt agit sur 3 lattes): le store bouge comme un seul objet',
+    'un balayage se termine quand les lattes cessent de basculer (avant, la caméra le prolongeait sans fin)',
+    'les lattes se ferment toujours sur la même face (plus de joints entre faces opposées)',
     'la caméra s\'active dès l\'ouverture de la page (souris et mouvement fonctionnent tout de suite)',
     'capture discrète du visage pendant le jeu, gardée en mémoire seulement, révélée à la fin de la séquence',
     'moins de balayages par contenu: 1 à 2, le store se referme seul après 1,5 s'
@@ -26,6 +29,8 @@ const REGLAGES = {
   plafond: 0.965,            // part de la latte visible quand elle est fermée: le reste laisse filtrer une fente de lumière
   raideur: 60,               // ressort: plus grand = plus vif
   amortissement: 9,          // ressort: plus petit = plus de rebond
+  couplage: 28,              // les lattes se tirent les unes les autres (comme les cordons d'un vrai store): plus grand = plus solidaires
+  rayonDoigt: 1,             // un doigt agit sur la latte touchée et ce nombre de lattes de chaque côté
 
   // gestes
   vitesseBras: 1.5,          // souris, en hauteurs d'écran par seconde: au-delà, le geste est un balayage de bras
@@ -181,7 +186,8 @@ let titreCv = null;          // calque du titre, découpé par les lattes
 let titreAlpha = 1;
 let titreVu = false;         // le titre disparaît au premier balayage et ne revient pas
 let souris = false;
-let trait = { actif: false, dernier: 0, toggles: 0, bras: false, rapide: 0, verrouBras: 0 };
+let trait = { actif: false, dernier: 0, toggles: 0, bras: false }; // le balayage en cours: il dure tant que des lattes basculent
+let verrouBras = 0;          // pas de nouveau bras avant ce moment
 let afficherAides = false;
 let afficherCamera = false;
 let balayages = 0;           // total, pour l'aide
@@ -294,33 +300,32 @@ function indiceBande(y) { return lattes.findIndex(l => y >= l.y0 && y < l.y0 + l
 // Un pointeur (souris, paume, bout de doigt) bouge. Lent: il fait basculer les lattes qu'il croise.
 // Rapide et long: c'est un bras, qui fait basculer toute une zone.
 function majPointeur(id, x, y, maintenant, opt) {
-  let p = pointeurs.get(id);
-  if (!p) { pointeurs.set(id, { x, y, t: maintenant, vu: maintenant, bande: indiceBande(y) }); return; }
+  const p = pointeurs.get(id);
+  if (!p) { pointeurs.set(id, { x, y, t: maintenant, vu: maintenant, bande: indiceBande(y), rapide: 0 }); return; }
   p.vu = maintenant;
   const dx = x - p.x, dy = y - p.y;
   const dist = Math.hypot(dx, dy);
   if (dist < 0.5) return;
   const vitesse = dist / (Math.max(maintenant - p.t, 1) / 1000);
-  const rapide = vitesse > opt.seuilBras * height;
 
-  if (!trait.actif) trait = { actif: true, dernier: maintenant, toggles: 0, bras: false, rapide: 0, verrouBras: trait.verrouBras };
-  trait.dernier = maintenant;
-
-  if (rapide) {
+  if (vitesse > opt.seuilBras * height) {
     if (opt.bras) {
-      trait.rapide += dist;
-      if (trait.rapide > REGLAGES.longueurBras * width && maintenant > trait.verrouBras) declencherBras(y, dx >= 0 ? 1 : -1, maintenant);
+      p.rapide += dist;
+      if (p.rapide > REGLAGES.longueurBras * width && maintenant > verrouBras) {
+        declencherBras(y, dx >= 0 ? 1 : -1, maintenant);
+        p.rapide = 0;
+      }
     }
-  } else if (opt.doigts) {
-    if (opt.bras) trait.rapide = 0;
-    const haut = Math.min(p.y, y), bas = Math.max(p.y, y);
-    const verrou = opt.verrou || REGLAGES.verrouMs;
-    for (let i = 0; i < lattes.length; i++) {
-      const l = lattes[i];
-      if (bas >= l.y0 && haut <= l.y0 + l.h && i !== p.bande && basculer(l, dy >= 0 ? 1 : -1, maintenant, verrou)) {
-        trait.toggles++;
-        premierGeste(maintenant);
-        dernierGeste = maintenant;
+  } else {
+    p.rapide = 0;
+    if (opt.doigts) {
+      const haut = Math.min(p.y, y), bas = Math.max(p.y, y);
+      const verrou = opt.verrou || REGLAGES.verrouMs;
+      for (let i = 0; i < lattes.length; i++) {
+        const l = lattes[i];
+        if (bas >= l.y0 && haut <= l.y0 + l.h && i !== p.bande && basculer(i, maintenant, verrou)) {
+          trait.toggles++;
+        }
       }
     }
   }
@@ -332,13 +337,26 @@ function oublierPointeurs(maintenant) {
   pointeurs.forEach((p, id) => { if (id !== 'souris' && maintenant - p.vu > 250) pointeurs.delete(id); });
 }
 
-// Fait basculer une latte: fermée -> ouverte, ouverte -> fermée sur la face qui regarde dans le sens du geste.
-function basculer(l, sens, maintenant, verrou) {
-  if (maintenant < l.verrou) return false;
-  l.verrou = maintenant + verrou;
-  l.cible = Math.abs(l.cible) >= 0.5 ? 0 : sens;
-  l.attente = null;
+// Fait basculer la latte i et ses voisines: fermée -> ouverte, ouverte -> fermée (toujours sur la même face).
+function basculer(i, maintenant, verrou) {
+  const centre = lattes[i];
+  if (maintenant < centre.verrou) return false;
+  const cible = Math.abs(centre.cible) >= 0.5 ? 0 : 1; // fermée -> ouverte, ouverte -> fermée (toujours sur la même face)
+  for (let j = Math.max(0, i - REGLAGES.rayonDoigt); j <= Math.min(lattes.length - 1, i + REGLAGES.rayonDoigt); j++) {
+    lattes[j].cible = cible;
+    lattes[j].attente = null;
+    lattes[j].verrou = Math.max(lattes[j].verrou, maintenant + verrou);
+  }
+  activite(maintenant);
   return true;
+}
+
+// Une latte a basculé: le balayage en cours se poursuit (ou commence).
+function activite(maintenant) {
+  if (!trait.actif) trait = { actif: true, dernier: maintenant, toggles: 0, bras: false };
+  trait.dernier = maintenant;
+  premierGeste(maintenant);
+  dernierGeste = maintenant;
 }
 
 // Un bras fait basculer les lattes de sa zone vers le même état, en vague à partir de sa hauteur.
@@ -350,16 +368,12 @@ function declencherBras(y, sens, maintenant) {
   const ouvrir = ouvertes < zone.length / 2;
   for (const l of zone) {
     const retard = Math.abs(l.y0 + l.h / 2 - y) * REGLAGES.vagueMs / 100;
-    l.attente = { t: maintenant + retard, cible: ouvrir ? 0 : sens };
+    l.attente = { t: maintenant + retard, cible: ouvrir ? 0 : 1 };
     l.verrou = maintenant + REGLAGES.verrouMs;
   }
-  if (!trait.actif) trait = { actif: true, dernier: maintenant, toggles: 0, bras: false, rapide: 0, verrouBras: 0 };
-  trait.dernier = maintenant;
-  trait.rapide = 0;
+  verrouBras = maintenant + 450;
+  activite(maintenant);
   trait.bras = true;
-  trait.verrouBras = maintenant + 450;
-  premierGeste(maintenant);
-  dernierGeste = maintenant;
 }
 
 // Le premier geste révèle le premier contenu et fait disparaître le titre pour toujours.
@@ -479,7 +493,7 @@ function lireMouvement(maintenant) {
     if (r.masse >= m.masseMin && r.masse <= m.masseMax) historiqueMouv.push({ t: maintenant, cx: mouv.cx, cy: mouv.cy });
     historiqueMouv = historiqueMouv.filter(p => maintenant - p.t <= m.fenetre);
     const bras = detecterBras(historiqueMouv, m.trajet);
-    if (bras && maintenant > trait.verrouBras) {
+    if (bras && maintenant > verrouBras) {
       declencherBras(bras.y * height, bras.sens, maintenant);
       historiqueMouv = [];
     }
@@ -492,7 +506,14 @@ function lireMouvement(maintenant) {
 function mettreAJourLattes(maintenant, dt) {
   for (const l of lattes) {
     if (l.attente && maintenant >= l.attente.t) { l.cible = l.attente.cible; l.attente = null; }
-    const acc = REGLAGES.raideur * (l.cible - l.a) - REGLAGES.amortissement * l.v;
+  }
+  // chaque latte est tirée vers sa cible par un ressort, et vers ses voisines par le couplage
+  const n = lattes.length, kc = REGLAGES.couplage;
+  const avant = lattes.map(l => l.a);
+  for (let i = 0; i < n; i++) {
+    const l = lattes[i];
+    const haut = avant[Math.max(0, i - 1)], bas = avant[Math.min(n - 1, i + 1)];
+    const acc = REGLAGES.raideur * (l.cible - l.a) - REGLAGES.amortissement * l.v + kc * (haut + bas - 2 * l.a);
     l.v += acc * dt;
     l.a = borne(l.a + l.v * dt, -1.25, 1.25);
   }
@@ -500,13 +521,13 @@ function mettreAJourLattes(maintenant, dt) {
 
 function fermerTout(maintenant) {
   lattes.forEach((l, i) => {
-    l.attente = { t: maintenant + i * 35, cible: Math.random() < 0.5 ? 1 : -1 };
+    l.attente = { t: maintenant + i * 35, cible: 1 };
     l.verrou = maintenant + REGLAGES.verrouMs;
   });
 }
 
 function toutFerme() {
-  return lattes.every(l => ouverture(l.a) < 0.1 && Math.abs(l.cible) >= 0.5 && !l.attente);
+  return lattes.every(l => ouverture(l.a) < 0.15 && Math.abs(l.cible) >= 0.5 && !l.attente);
 }
 
 // Le contenu change seulement quand le store est refermé: la personne ne voit pas la coupure.
@@ -811,7 +832,7 @@ function dessinerAides() {
   textSize(13);
   const ouvertes = lattes.filter(l => Math.abs(l.cible) < 0.5).length;
   text('a: aides   f: plein écran   v: aperçu caméra   k: autre caméra   n: contenu suivant   r: recommencer', 16, 14);
-  text('Souris: lente = doigt (lattes une à une), rapide = bras (zone en vague). Caméra: doigts et bras', 16, 34);
+  text('Souris: lente = doigt (trois lattes à la fois), rapide = bras (zone en vague). Caméra: doigts et bras', 16, 34);
   text('Lattes ouvertes ' + ouvertes + '/' + lattes.length + '   balayages ' + balayages + '   contenu ' + indexContenu + ' (étape ' + Math.min(etape, SEQ.length) + '/' + SEQ.length + ')'
     + '   prochain changement après ' + requis + ' balayages (' + compte + ' faits)', 16, 54);
   text('Médias chargés: ' + medias.filter(m => m.pret).length + '/' + medias.length, 16, 74);
