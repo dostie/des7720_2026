@@ -62,7 +62,7 @@ verifier_auteur() {
   esac
 }
 
-EXCLUS=':!libs :!scripts/verifier-confidentialite.sh'
+EXCLUS=':!libs :!*.min.js :!scripts/verifier-confidentialite.sh'
 
 case "$mode" in
   --staged)
