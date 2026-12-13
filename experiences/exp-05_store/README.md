@@ -34,6 +34,7 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 | v4 | Lattes reliées entre elles (couplage, un doigt agit sur 3 lattes), fin du balayage quand les lattes cessent de basculer, fermeture toujours sur la même face | | |
 | v5 | Un balayage est une traversée complète du cadre (haut vers bas ou l'inverse); à l'arrivée tout le store finit de basculer; ouvrir puis fermer alternent et l'image change à la fermeture; photo du visage sans bras dans l'image, fond flouté, visage net | | |
 | v6 | Le premier visage arrive après environ 8 contenus; ensuite des visages au hasard, de plus en plus souvent avec le temps de jeu (10 % à 50 %) | | |
+| v7 | Avec le réseau, environ une image sur trois vient de Picsum (photos Unsplash au hasard, sans clé); sans réseau, seulement les images locales | | |
 
 ## Accidents et surprises
 - v3, vu sur une capture d'écran: après le rouge et le bleu, plus rien ne changeait pendant 40 s. Les mains vues par la caméra prolongeaient le balayage sans fin, donc rien n'était compté et le store ne se refermait jamais seul. Les lattes bougeaient aussi chacune pour soi, en bandes irrégulières. Corrigé en v4.
@@ -41,3 +42,6 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 
 ## Prochaine piste
 - Clips vidéo et script des médias.
+
+## Photos en ligne
+Quand le réseau répond, la page ajoute jusqu'à 12 photos de [Picsum](https://picsum.photos), qui sert des photos d'Unsplash. Elles ne sont pas copiées dans le dépôt, juste affichées. Réglage `enLigne` dans `sketch.js` (`actif: false` pour s'en passer).
