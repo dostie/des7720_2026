@@ -37,7 +37,7 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 | v7 | Avec le réseau, environ une image sur trois vient de Picsum (photos Unsplash au hasard, sans clé); sans réseau, seulement les images locales | | |
 | v8 | Les photos en ligne entrent dans le tirage dès qu'elles sont chargées | | |
 | v9 | Avec le réseau, toutes les images viennent de Picsum (une nouvelle photo à chaque fois, réserve de 8 chargées d'avance); sans réseau, les images locales | | |
-| v10 | Les placeholders sont remplacés par 22 photos hétéroclites (détails, bêtes, textures, objets étranges) et 2 clips de 6 s (métadonnées retirées, 1920 px max, clips en webm) | | |
+| v10 | Les placeholders sont remplacés par 23 photos hétéroclites (objets étranges, bêtes, nourriture, paysages, deux gros plans recadrés) et 2 clips de 6 s (métadonnées retirées, 1920 px max, clips en webm) | | |
 
 ## Accidents et surprises
 - v3, vu sur une capture d'écran: après le rouge et le bleu, plus rien ne changeait pendant 40 s. Les mains vues par la caméra prolongeaient le balayage sans fin, donc rien n'était compté et le store ne se refermait jamais seul. Les lattes bougeaient aussi chacune pour soi, en bandes irrégulières. Corrigé en v4.
