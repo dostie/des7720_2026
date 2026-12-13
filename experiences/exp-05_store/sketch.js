@@ -12,10 +12,10 @@
 // Version affichée dans l'aide (touche a). À mettre à jour à chaque changement, avec les mêmes numéros que le README et le journal.
 // Le build (date et heure) se lit tout seul: c'est la date de modification de sketch.js.
 const VERSION = {
-  numero: 'v1',
+  numero: 'v2',
   modifs: [
-    'caméra (clic pour l\'activer): le bras est détecté par le mouvement, les doigts par MediaPipe',
-    'le même geste vaut pour la souris, les doigts et le bras; aperçu de la caméra avec la touche v'
+    'séquence écrite derrière le store: couleurs unies, un clip, des images, puis la place du visage',
+    'le visage (pour l\'instant une carte) reste affiché au moins 9 s avant de changer'
   ]
 };
 
@@ -50,7 +50,23 @@ const REGLAGES = {
     trajet: 0.22                // part de l'image que le centre du mouvement doit traverser
   },
 
-  // rythme: nombre de balayages avant de changer de contenu
+  // Ce qu'il y a derrière le store, dans l'ordre. `n` = nombre de balayages avant de passer à la suite.
+  //   { couleur: '#rrggbb' }  un aplat    { media: 'video' | 'image' }  le prochain clip ou la prochaine image (mélangés)
+  //   `fois: 14` répète l'étape 14 fois; `n: [1, 3]` tire le nombre de balayages au hasard entre 1 et 3
+  //   { visage: true }        le visage du joueur (pour l'instant une carte à la place de la capture)
+  // Une fois la séquence finie, le store continue avec des images et des clips au hasard (`rythme`).
+  sequence: [
+    { couleur: '#d8452b', n: 2 },
+    { couleur: '#2447a8', n: 2 },
+    { couleur: '#e8b923', n: 2 },
+    { couleur: '#1f6b4f', n: 2 },
+    { media: 'video', n: 3 },
+    { media: 'image', fois: 14, n: [1, 3] },
+    { visage: true, n: 1 }
+  ],
+  tenueVisage: 9000,         // ms: le visage reste derrière le store au moins ce temps après avoir été vu, même si on balaie
+
+  // rythme après la séquence: nombre de balayages avant de changer de contenu
   rythme: { debut: 2, fin: 7, montee: 8, alea: 1 }, // de `debut` à `fin` en `montee` contenus, plus ou moins `alea`
   fermetureAuto: 2600,       // ms: si le contenu doit changer mais que le store reste ouvert, il se referme tout seul
   fondu: 450,                // ms: fondu d'un contenu à l'autre
@@ -59,6 +75,19 @@ const REGLAGES = {
 
 // ---------- logique pure (sans p5) ----------
 const borne = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// Déroule les étapes répétées (`fois`) en une liste à plat.
+function deroulerSequence(seq) {
+  const plat = [];
+  for (const e of seq) for (let i = 0; i < (e.fois || 1); i++) plat.push(e);
+  return plat;
+}
+
+// Nombre de balayages d'une étape: un nombre, ou une plage [min, max] tirée au hasard.
+function tirerN(n, aleatoire) {
+  if (Array.isArray(n)) return n[0] + Math.floor(aleatoire() * (n[1] - n[0] + 1));
+  return n || 2;
+}
 
 // 0 = fermée, 1 = de profil (ouverte)
 function ouverture(a) { return 1 - Math.abs(Math.sin(borne(a, -1, 1) * Math.PI / 2)); }
@@ -130,6 +159,9 @@ let medias = [];             // { type: 'image' | 'video', el, pret }
 let ordre = [];              // ordre de passage (indices dans medias)
 let rang = 0;
 let dernierMedia = -1;
+let SEQ = [];                // la séquence déroulée
+let etape = 0;               // prochaine étape de REGLAGES.sequence
+const files = { image: [], video: [] }; // ordre de passage par type, mélangé
 let contenu = null;          // { media, entree }: ce qui est derrière les lattes (null = seulement la lumière)
 let precedent = null;        // contenu qui s'efface pendant le fondu
 let indexContenu = 0;        // combien de contenus ont été montrés
@@ -170,9 +202,10 @@ function setup() {
   petitCv.width = REGLAGES.mouvement.largeur;
   petitCv.height = REGLAGES.mouvement.hauteur;
   petitCtx = petitCv.getContext('2d', { willReadFrequently: true });
+  SEQ = deroulerSequence(REGLAGES.sequence);
   reconstruire();
   chargerManifeste();
-  requis = balayagesRequis(0, REGLAGES.rythme, Math.random);
+  requis = tirerN(SEQ[0].n, Math.random);
   lireBuild();
 }
 
@@ -234,9 +267,9 @@ function keyPressed() {
 }
 
 function recommencer() {
-  contenu = null; precedent = null; indexContenu = 0; compte = 0; balayages = 0;
+  contenu = null; precedent = null; indexContenu = 0; compte = 0; balayages = 0; etape = 0;
   pendantChangement = false; titreVu = false; titreAlpha = 1;
-  requis = balayagesRequis(0, REGLAGES.rythme, Math.random);
+  requis = tirerN(SEQ[0].n, Math.random);
   const t = millis();
   for (const l of lattes) { l.cible = 1; l.attente = { t, cible: 1 }; }
   medias.forEach(m => { if (m.type === 'video') m.el.pause(); });
@@ -466,11 +499,15 @@ function toutFerme() {
 
 // Le contenu change seulement quand le store est refermé: la personne ne voit pas la coupure.
 function gererChangement(maintenant) {
+  if (contenu && contenu.tenue) {
+    // le visage doit rester assez longtemps: la minuterie démarre quand le store s'est ouvert dessus
+    const ouvert = lattes.reduce((s, l) => s + ouverture(l.a), 0) / lattes.length;
+    if (!contenu.vuDepuis && ouvert > 0.4) contenu.vuDepuis = maintenant;
+    if (!contenu.vuDepuis || maintenant - contenu.vuDepuis < contenu.tenue) return;
+  }
   if (!pendantChangement) return;
   if (toutFerme()) {
     nouveauContenu(maintenant);
-    compte = 0;
-    requis = balayagesRequis(indexContenu, REGLAGES.rythme, Math.random);
     pendantChangement = false;
   } else if (maintenant - dernierGeste > REGLAGES.fermetureAuto && !trait.actif && !lattes.some(l => l.attente)) {
     fermerTout(maintenant);
@@ -479,27 +516,50 @@ function gererChangement(maintenant) {
 
 // ---------- contenus ----------
 
-function prochainMedia() {
-  const prets = medias.map((m, i) => (m.pret ? i : -1)).filter(i => i >= 0);
-  if (!prets.length) return null;
-  if (rang >= ordre.length || ordre.some(i => !medias[i] || !medias[i].pret)) {
-    ordre = melanger(prets.length, -1, Math.random).map(k => prets[k]);
-    if (ordre.length > 1 && ordre[0] === dernierMedia) [ordre[0], ordre[1]] = [ordre[1], ordre[0]];
-    rang = 0;
+// Prochain média d'un type ('image' ou 'video'), mélangé, sans répéter le dernier. Sans type: n'importe lequel.
+function prochainMedia(type) {
+  const t = type || (Math.random() < 0.8 ? 'image' : 'video');
+  const prets = medias.map((m, i) => (m.pret && m.type === t ? i : -1)).filter(i => i >= 0);
+  if (!prets.length) {
+    if (type) return null;
+    return prochainMedia(t === 'image' ? 'video' : 'image');
   }
-  const i = ordre[rang++];
+  let file = files[t].filter(i => medias[i] && medias[i].pret);
+  if (!file.length) {
+    file = melanger(prets.length, -1, Math.random).map(k => prets[k]);
+    if (file.length > 1 && file[0] === dernierMedia) [file[0], file[1]] = [file[1], file[0]];
+  }
+  const i = file.shift();
+  files[t] = file;
   dernierMedia = i;
   return medias[i];
 }
 
+// Le contenu de l'étape suivante de la séquence, puis des médias au hasard.
 function nouveauContenu(maintenant) {
-  const m = prochainMedia();
+  const e = SEQ[etape];
+  let c = null;
+  if (e) {
+    requis = tirerN(e.n, Math.random);
+    if (e.couleur) c = { couleur: e.couleur };
+    else if (e.visage) c = { carte: 'le visage ici', tenue: REGLAGES.tenueVisage };
+    else {
+      const m = prochainMedia(e.media);
+      if (m) c = { media: m };
+    }
+    etape++;
+  } else {
+    requis = balayagesRequis(indexContenu - SEQ.length, REGLAGES.rythme, Math.random);
+    const m = prochainMedia();
+    if (m) c = { media: m };
+  }
   precedent = contenu;
-  contenu = m ? { media: m, entree: maintenant } : null;
+  contenu = c ? Object.assign(c, { entree: maintenant, vuDepuis: 0 }) : null;
   indexContenu++;
-  if (m && m.type === 'video') { m.el.currentTime = 0; m.el.play().catch(() => {}); }
+  compte = 0;
+  if (contenu && contenu.media && contenu.media.type === 'video') { contenu.media.el.currentTime = 0; contenu.media.el.play().catch(() => {}); }
   setTimeout(() => {
-    if (precedent && precedent.media.type === 'video' && (!contenu || contenu.media !== precedent.media)) precedent.media.el.pause();
+    if (precedent && precedent.media && precedent.media.type === 'video' && (!contenu || contenu.media !== precedent.media)) precedent.media.el.pause();
     precedent = null;
   }, REGLAGES.fondu + 100);
 }
@@ -556,11 +616,28 @@ function dessinerFond(ctx, maintenant) {
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, width, height);
 
-  if (precedent && precedent.media.pret) dessinerMediaCouvrant(ctx, precedent.media, 1);
-  if (contenu && contenu.media.pret) {
-    const t = borne((maintenant - contenu.entree) / REGLAGES.fondu, 0, 1);
-    dessinerMediaCouvrant(ctx, contenu.media, t);
+  if (precedent && contenuPret(precedent)) dessinerContenu(ctx, precedent, 1);
+  if (contenu && contenuPret(contenu)) dessinerContenu(ctx, contenu, borne((maintenant - contenu.entree) / REGLAGES.fondu, 0, 1));
+}
+
+const contenuPret = c => !!(c.couleur || c.carte || (c.media && c.media.pret));
+
+function dessinerContenu(ctx, c, alpha) {
+  if (c.media) { dessinerMediaCouvrant(ctx, c.media, alpha); return; }
+  ctx.globalAlpha = alpha;
+  if (c.couleur) {
+    ctx.fillStyle = c.couleur;
+    ctx.fillRect(0, 0, width, height);
+  } else {
+    ctx.fillStyle = '#ece3d2';
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = '#2a2a2c';
+    ctx.font = '600 ' + Math.round(Math.min(width * 0.06, height * 0.14)) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(c.carte, width / 2, height / 2);
   }
+  ctx.globalAlpha = 1;
 }
 
 function dessinerLattes(ctx) {
@@ -673,7 +750,7 @@ function dessinerAides() {
   const ouvertes = lattes.filter(l => Math.abs(l.cible) < 0.5).length;
   text('a: aides   f: plein écran   v: aperçu caméra   k: autre caméra   n: contenu suivant   r: recommencer', 16, 14);
   text('Souris: lente = doigt (lattes une à une), rapide = bras (zone en vague). Caméra: doigts et bras', 16, 34);
-  text('Lattes ouvertes ' + ouvertes + '/' + lattes.length + '   balayages ' + balayages + '   contenu ' + indexContenu
+  text('Lattes ouvertes ' + ouvertes + '/' + lattes.length + '   balayages ' + balayages + '   contenu ' + indexContenu + ' (étape ' + Math.min(etape, SEQ.length) + '/' + SEQ.length + ')'
     + '   prochain changement après ' + requis + ' balayages (' + compte + ' faits)', 16, 54);
   text('Médias chargés: ' + medias.filter(m => m.pret).length + '/' + medias.length, 16, 74);
   let cam;
@@ -695,4 +772,4 @@ function dessinerAides() {
 }
 
 // Pour tester la logique sans navigateur (node).
-if (typeof module !== 'undefined') module.exports = { ouverture, balayagesRequis, melanger, borne, analyserMouvement, detecterBras };
+if (typeof module !== 'undefined') module.exports = { deroulerSequence, tirerN, ouverture, balayagesRequis, melanger, borne, analyserMouvement, detecterBras };
