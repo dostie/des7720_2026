@@ -1,0 +1,30 @@
+# exp-05, Store
+
+## Intention de design
+Une variante de Voyeur: au lieu du regard, le geste. Un store vénitien plein écran, lattes horizontales fermées avec une fente de lumière entre elles et le titre STORE. Balayer devant la caméra (doigts ou bras) fait pivoter les lattes et révèle ce qu'il y a de l'autre côté: une image ou un clip d'une bibliothèque de moments anonymes (quotidien, voyages, souvenirs). Après un certain nombre de balayages, le contenu change. À un moment, le store s'ouvre sur le visage de la personne, une capture prise discrètement pendant l'expérience: le voyeur devient le regardé. Le nom joue sur store (le rideau) et storage (la capture).
+
+Calibrage du rythme (surprise, anticipation, friction): les premiers contenus changent après peu de balayages, puis de plus en plus lentement, une fois que la personne a compris la mécanique.
+
+## Mécanisme
+- Chaque latte a un angle `a` entre -1 et 1: ±1 fermée sur l'une de ses deux faces, 0 de profil (ouverte). Un ressort tire l'angle vers sa cible, avec un léger dépassement.
+- Au départ tout est fermé: une fente de lumière filtre entre les lattes (`plafond`) et le titre est imprimé sur la face avant. Il s'écrase quand les lattes tournent. Au premier balayage il disparaît pour toujours.
+- **Doigt** (geste lent): chaque latte croisée par le pointeur bascule, l'une après l'autre. **Bras** (geste rapide): un grand trajet rapide fait basculer toute une zone (`bandeBras`) vers le même état, en vague qui part de la hauteur du bras.
+- Un balayage est compté quand un trait fait basculer au moins 3 lattes (doigt) ou déclenche un bras. Le trait finit après 350 ms sans mouvement.
+- Le contenu derrière change quand le nombre de balayages requis est atteint (`rythme`: de 2 à 7 selon le nombre de contenus déjà vus, plus ou moins 1) et seulement quand le store est refermé. Si la personne le laisse ouvert, il se referme seul après 2,6 s.
+- Les contenus viennent de `medias.json` (images et clips en boucle), dans un ordre mélangé sans répéter le dernier.
+- Touches: `a` aides, `f` plein écran, `n` contenu suivant, `r` recommencer.
+
+## Lancer
+Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/exp-05_store/.
+
+## Variantes
+| Version | Changement | Effet observé | Commit |
+|---|---|---|---|
+| v0 | Lattes à ressort, fente de lumière, titre STORE, souris (doigt et bras), rythme croissant | | |
+
+## Accidents et surprises
+
+## Prochaine piste
+- Détection du bras (mouvement caméra) et des doigts (MediaPipe HandLandmarker).
+- Capture discrète du visage et dévoilement final.
+- Clips vidéo et script des médias.
