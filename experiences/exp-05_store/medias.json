@@ -1,0 +1,13 @@
+{
+  "medias": [
+    { "fichier": "assets/medias/placeholder-01.jpg", "type": "image" },
+    { "fichier": "assets/medias/placeholder-02.jpg", "type": "image" },
+    { "fichier": "assets/medias/placeholder-03.jpg", "type": "image" },
+    { "fichier": "assets/medias/placeholder-04.jpg", "type": "image" },
+    { "fichier": "assets/medias/placeholder-05.jpg", "type": "image" },
+    { "fichier": "assets/medias/placeholder-06.jpg", "type": "image" },
+    { "fichier": "assets/medias/placeholder-07.jpg", "type": "image" },
+    { "fichier": "assets/medias/placeholder-08.jpg", "type": "image" },
+    { "fichier": "assets/medias/placeholder-clip-01.webm", "type": "video" }
+  ]
+}
