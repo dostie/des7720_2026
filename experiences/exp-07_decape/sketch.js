@@ -1,14 +1,15 @@
 // exp-07, Décape
-// On gratte avec la souris pour retirer des couches d'image, comme on décape une peinture. Sept couches:
+// On gratte avec la souris, les mains ou l'orientation de la tête pour retirer des couches d'image, comme on décape une peinture. Sept couches:
 // six images au hasard, et au fond le visage de la personne, pris au départ (mains et bras hors de l'image).
 // La profondeur grattée est mémorisée dans une carte (une valeur par petite cellule): gratter longtemps au même endroit
 // creuse couche après couche jusqu'au visage, sans toucher au reste.
 
 const VERSION = {
-  numero: 'v0',
+  numero: 'v3',
   modifs: [
     'sept couches: six images, puis le visage au fond',
     'la souris décape; le bord de chaque couche est déchiré, avec un liseré de papier et une ombre',
+    'touche m: souris, mains (paume), tête (lasers qui sortent des yeux), ou tout; touche c: recentrer la tête',
     'le visage est pris au départ, sans main ni bras dans l\'image, fond flouté'
   ]
 };
@@ -23,6 +24,21 @@ const REGLAGES = {
     effort: 0.1,             // chaque couche plus profonde est plus dure à traverser, de ce facteur
     vitesse: 2,              // le grattage est plein à cette vitesse (en rayons par seconde); plus lent = plus faible
     douceur: 1.5             // 1 = bord du pinceau très doux, plus grand = plus concentré au centre
+  },
+  entree: {
+    mode: 'souris'           // souris, mains, tete ou tout (touche m pour changer)
+  },
+  main: {
+    zone: 0.7,               // part de l'image caméra qui couvre tout l'écran (centrée): plus petit = moins de bras à bouger
+    lissage: 0.55,           // 1 = suit chaque image sans lissage
+    vitesse: 1.6,            // grattage plein à cette vitesse (rayons par seconde)
+    forceMin: 0.4            // la main qui passe gratte au moins à cette force (0 à 1)
+  },
+  tete: {
+    gainX: 3.0,              // plus grand = moins de rotation de la tête pour traverser l'écran
+    gainY: 6.0,
+    lissage: 0.3,
+    force: 0.85              // le laser gratte toujours à cette force, sans besoin de bouger vite
   },
   carte: { largeur: 360 },   // résolution de la carte de profondeur (la hauteur suit l'écran)
   dechirure: {
@@ -62,7 +78,8 @@ let bruit = null, fibre = null;
 let masques = [], liseres = [], pleine = [], visible = [];
 let tmpCv = null, tmpCtx = null;
 let sale = true;             // la carte a changé: il faut recalculer les masques
-let precX = null, precY = null, souris = false;
+let precs = new Map(), souris = false;
+let mode = 'souris', pointsMains = [], lissMains = new Map(), tete = { vu: false, x: 0.5, y: 0.5, t: 0, pose: null }, neutreTete = { dx: 0, ratio: 0.5 }, avis = '', avisJusque = 0;
 let aGratte = false, titreAlpha = 1;
 let partVisage = 0, depuisVisage = 0, debutCapture = 0, premiereCapture = 0, debutJeu = 0;
 let faceCv = null;
@@ -99,14 +116,17 @@ function draw() {
   if (etat === 'accueil') { dessinerAccueil(ctx, maintenant); return; }
   if (etat === 'capture') { gererCapture(maintenant); dessinerAttente(maintenant); if (afficherAides) dessinerAides(); return; }
 
-  if (afficherCamera) lireCamera(maintenant);
-  gratter(maintenant, dt);
+  if (afficherCamera || mode !== 'souris') lireCamera(maintenant);
+  const pts = pointeurs(maintenant);
+  gratter(pts);
   if (sale) { calculerMasques(); sale = false; }
   dessinerCouches(ctx);
   surveillerFin(maintenant, dt);
   if (titreAlpha > 0) { if (aGratte) titreAlpha = Math.max(0, titreAlpha - dt / 0.5); dessinerTitre(); }
+  dessinerCurseurs(ctx, pts);
   if (afficherCamera) dessinerApercuCamera(ctx);
   if (afficherAides) dessinerAides();
+  dessinerAvis(maintenant);
 }
 
 function mouseMoved() { souris = true; }
@@ -121,6 +141,8 @@ function keyPressed() {
   if (key === 'v' || key === 'V') afficherCamera = !afficherCamera;
   if (key === 'k' || key === 'K') cameraSuivante();
   if (key === 'r' || key === 'R') recommencer();
+  if (key === 'm' || key === 'M') changerMode();
+  if (key === 'c' || key === 'C') recentrerTete();
 }
 
 // Le clic lance la caméra, puis la capture du visage.
@@ -216,20 +238,50 @@ function preparerCarte(redimension) {
   sale = true;
 }
 
-// Le pinceau suit la souris. Il gratte plus fort quand on bouge vite, et plus lentement les couches profondes.
-function gratter(maintenant, dt) {
-  const x = mouseX, y = mouseY;
-  if (precX === null) { precX = x; precY = y; return; }
-  const dist = Math.hypot(x - precX, y - precY);
+// Les pinceaux: la souris, la paume de chaque main, et le "laser" de la tête, selon le mode.
+// Chacun gratte plus fort quand il bouge vite (la tête, elle, gratte toujours là où elle regarde).
+function pointeurs(maintenant) {
+  const liste = [];
+  if ((mode === 'souris' || mode === 'tout') && souris) liste.push({ id: 'souris', type: 'souris', x: mouseX, y: mouseY, t: maintenant });
+  if (mode === 'mains' || mode === 'tout') liste.push(...pointsMains);
+  if ((mode === 'tete' || mode === 'tout') && tete.vu) liste.push({ id: 'tete', type: 'tete', x: tete.x * width, y: tete.y * height, t: tete.t });
+  return liste;
+}
+
+function gratter(liste) {
   const R = REGLAGES.pinceau.rayon * Math.min(width, height);
-  const vitesse = dist / Math.max(dt, 0.001);
-  const force = borne(vitesse / (R * REGLAGES.pinceau.vitesse), 0, 1);
-  if (souris && force > 0.03) {
-    const n = Math.max(1, Math.ceil(dist / (R * 0.8)));
-    for (let i = 1; i <= n; i++) tamponner(precX + (x - precX) * i / n, precY + (y - precY) * i / n, R, force * dt / REGLAGES.pinceau.duree / n);
-    aGratte = true;
+  const ids = new Set(liste.map(p => p.id));
+  for (const id of [...precs.keys()]) if (!ids.has(id)) precs.delete(id);
+  for (const p of liste) {
+    const pr = precs.get(p.id);
+    if (!pr) { precs.set(p.id, { x: p.x, y: p.y, t: p.t }); continue; }
+    if (p.t === pr.t) continue;                         // pas de nouvelle position depuis la dernière image
+    if (p.t - pr.t > 500) { precs.set(p.id, { x: p.x, y: p.y, t: p.t }); continue; }
+    const dt = Math.min(p.t - pr.t, 150) / 1000;
+    const dist = Math.hypot(p.x - pr.x, p.y - pr.y);
+    const v = borne(dist / dt / (R * (p.type === 'main' ? REGLAGES.main.vitesse : REGLAGES.pinceau.vitesse)), 0, 1);
+    const force = p.type === 'tete' ? REGLAGES.tete.force : p.type === 'main' ? Math.max(REGLAGES.main.forceMin, v) : v;
+    if (force > 0.03) {
+      const n = Math.max(1, Math.ceil(dist / (R * 0.8)));
+      for (let i = 1; i <= n; i++) tamponner(pr.x + (p.x - pr.x) * i / n, pr.y + (p.y - pr.y) * i / n, R, force * dt / REGLAGES.pinceau.duree / n);
+      aGratte = true;
+    }
+    precs.set(p.id, { x: p.x, y: p.y, t: p.t });
   }
-  precX = x; precY = y;
+}
+
+function changerMode() {
+  const ordre = ['souris', 'mains', 'tete', 'tout'];
+  mode = ordre[(ordre.indexOf(mode) + 1) % ordre.length];
+  precs.clear();
+  if (mode !== 'souris' && !video && !demarrage) demarrerCamera(lirePreference());
+  const noms = { souris: 'souris', mains: 'mains', tete: 'tête: lasers des yeux', tout: 'souris, mains et tête' };
+  avis = 'mode ' + noms[mode]; avisJusque = millis() + 2500;
+}
+
+// Prend l'orientation actuelle de la tête comme le centre de l'écran.
+function recentrerTete() {
+  if (tete.pose) { neutreTete = { dx: tete.pose.dx, ratio: tete.pose.ratio }; avis = 'tête recentrée'; avisJusque = millis() + 1500; }
 }
 
 function tamponner(px, py, R, inc) {
@@ -312,6 +364,41 @@ function lireMains(maintenant) {
   try { r = det.detectForVideo(video, performance.now()); } catch (e) { return; }
   mains = (r && r.landmarks) || [];
   if (mains.length) dernierActif = maintenant;
+  // la paume (poignet et base des doigts), en miroir, étirée pour que le centre de l'image couvre tout l'écran
+  const z = REGLAGES.main, t = maintenant;
+  pointsMains = mains.map((lm, h) => {
+    const pt = [0, 5, 9, 13, 17].reduce((a, k) => ({ x: a.x + lm[k].x / 5, y: a.y + lm[k].y / 5 }), { x: 0, y: 0 });
+    const cx = borne(((1 - pt.x) - 0.5) / z.zone + 0.5, 0, 1) * width, cy = borne((pt.y - 0.5) / z.zone + 0.5, 0, 1) * height;
+    const id = 'main' + h, prec = lissMains.get(id);
+    const x = prec && t - prec.t < 500 ? prec.x + (cx - prec.x) * z.lissage : cx, y = prec && t - prec.t < 500 ? prec.y + (cy - prec.y) * z.lissage : cy;
+    lissMains.set(id, { x, y, t });
+    return { id, type: 'main', x, y, t };
+  });
+}
+
+// L'orientation de la tête, sans suivre les yeux: où est le nez par rapport au visage.
+// Gauche-droite: le nez entre les deux bords du visage. Haut-bas: le nez entre la ligne des yeux et le menton.
+function poseTete(lm) {
+  const g = lm[234], d = lm[454], nez = lm[1], yg = lm[33], yd = lm[263], menton = lm[152];
+  const largeur = Math.abs(d.x - g.x) || 1e-3;
+  const yeux = (yg.y + yd.y) / 2;
+  return { dx: (nez.x - (g.x + d.x) / 2) / largeur, ratio: (nez.y - yeux) / ((menton.y - yeux) || 1e-3) };
+}
+
+function lireTete(maintenant) {
+  const det = window.detecteurVisage;
+  if (!det) { tete.vu = false; return; }
+  let r;
+  try { r = det.detectForVideo(video, performance.now()); } catch (e) { return; }
+  const lm = r && r.faceLandmarks && r.faceLandmarks[0];
+  if (!lm) { tete.vu = false; return; }
+  const pose = poseTete(lm), c = REGLAGES.tete;
+  // image non miroir: la tête tournée vers la droite de la personne déplace le nez vers la gauche de l'image
+  const x = borne(0.5 - c.gainX * (pose.dx - neutreTete.dx), 0, 1), y = borne(0.5 + c.gainY * (pose.ratio - neutreTete.ratio), 0, 1);
+  const k = tete.vu ? c.lissage : 1;
+  tete.x += (x - tete.x) * k; tete.y += (y - tete.y) * k;
+  tete.vu = true; tete.t = maintenant; tete.pose = pose;
+  dernierActif = maintenant;
 }
 
 function lireMouvement(maintenant) {
@@ -357,11 +444,35 @@ function dessinerTitre() {
   textStyle(NORMAL);
 }
 
+// Un repère pour les pinceaux qui ne sont pas la souris: cercle de la taille du pinceau, et un point (rouge pour la tête).
+function dessinerCurseurs(ctx, liste) {
+  const R = REGLAGES.pinceau.rayon * Math.min(width, height);
+  for (const p of liste) {
+    if (p.type === 'souris') continue;
+    const laser = p.type === 'tete';
+    ctx.save();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = laser ? 'rgba(255,70,50,0.7)' : 'rgba(255,255,255,0.6)';
+    ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = laser ? 'rgba(255,70,50,0.95)' : 'rgba(255,255,255,0.9)';
+    ctx.shadowColor = laser ? 'rgba(255,40,20,0.9)' : 'rgba(255,255,255,0.6)'; ctx.shadowBlur = laser ? 14 : 6;
+    ctx.beginPath(); ctx.arc(p.x, p.y, laser ? 5 : 4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+}
+
+function dessinerAvis(maintenant) {
+  if (!avis || maintenant > avisJusque) return;
+  noStroke(); textAlign(CENTER, CENTER); textSize(Math.max(13, height * 0.02));
+  fill(0, 130); const w = textWidth(avis) + 28; rect(width / 2 - w / 2, height - 64, w, 32, 6);
+  fill(255, 230); text(avis, width / 2, height - 48);
+}
+
 function dessinerAides() {
   noStroke(); fill(255, 170); textAlign(LEFT, TOP); textSize(13);
   const o = (t, y) => { fill(0, 120); rect(8, y - 3, textWidth(t) + 16, 20); fill(255, 200); text(t, 16, y); };
-  o('a: aides   f: plein écran   v: aperçu caméra   k: autre caméra   r: recommencer', 14);
-  o('Gratte avec la souris. Plus tu bouges vite, plus tu gratte; les couches profondes résistent plus.', 36);
+  o('a: aides   f: plein écran   v: aperçu caméra   k: autre caméra   r: recommencer   m: mode   c: recentrer la tête', 14);
+  o('Mode ' + mode + ' (m). Souris et mains: plus tu bouges vite, plus tu gratte. Tête: le laser gratte où tu regardes. Les couches profondes résistent plus.', 36);
   o('État: ' + etat + '   couches ' + couches.length + '   visage découvert ' + Math.round(partVisage * 100) + ' %', 58);
   o('Médias chargés: ' + medias.filter(m => m.pret).length + '/' + medias.length + '   en ligne: ' + medias.filter(m => m.enLigne && m.pret).length + '/' + medias.filter(m => m.enLigne).length, 80);
   const cam = erreurCamera ? 'Caméra: ' + erreurCamera : (video ? 'Caméra active   mains ' + mains.length + '   mouvement ' + Math.round(mouv.masse * 100) + ' %' : 'Caméra: éteinte');
@@ -458,6 +569,7 @@ function lireCamera(maintenant) {
   dernierTempsVideo = video.currentTime;
   lireMains(maintenant);
   lireMouvement(maintenant);
+  if (etat === 'jeu' && (mode === 'tete' || mode === 'tout')) lireTete(maintenant);
 }
 
 
@@ -484,7 +596,8 @@ function noterVisage() {
   }
   return {
     score: 0.4 * borne(taille / 0.5, 0, 1) + 0.2 * centre + 0.25 * ouverts + 0.15 * immobile,
-    ovale: ovaleVisage(lm, REGLAGES.capture.elargir)
+    ovale: ovaleVisage(lm, REGLAGES.capture.elargir),
+    pose: poseTete(lm)
   };
 }
 
@@ -501,7 +614,7 @@ function surveillerVisage(maintenant) {
   const cv = document.createElement('canvas');
   cv.width = video.videoWidth; cv.height = video.videoHeight;
   cv.getContext('2d').drawImage(video, 0, 0);
-  captures.push({ cv, t: maintenant, score: note.score, ovale: note.ovale });
+  captures.push({ cv, t: maintenant, score: note.score, ovale: note.ovale, pose: note.pose });
   if (captures.length > REGLAGES.capture.max) {
     let pire = 0;
     captures.forEach((c, i) => { if (c.score < captures[pire].score) pire = i; });
@@ -515,7 +628,10 @@ function choisirVisage(maintenant) {
   const vieux = captures.filter(c => maintenant - c.t >= REGLAGES.capture.ageMin);
   const lot = vieux.length ? vieux : captures;
   if (!lot.length) return null;
-  return composerPortrait(lot.reduce((a, b) => (b.score > a.score ? b : a)));
+  const meilleur = lot.reduce((a, b) => (b.score > a.score ? b : a));
+  // la tête vue de face à ce moment-là sert de centre pour viser avec la tête
+  if (meilleur.pose) neutreTete = { dx: meilleur.pose.dx, ratio: meilleur.pose.ratio };
+  return composerPortrait(meilleur);
 }
 
 
