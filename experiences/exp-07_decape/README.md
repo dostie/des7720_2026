@@ -20,6 +20,7 @@ L'image du visage reste en mémoire pendant l'expérience, jamais enregistrée n
 |---|---|---|---|
 | v0 | Sept couches, souris, bord déchiré, visage pris au départ | | |
 | v1 | Grattage plus sensible (0,6 s, vitesse 3), la couche s'amincit avant de se déchirer, plus d'avertissement sur la photo du visage | Rien n'apparaissait derrière la première image | La personne ne sait pas qu'on prend son visage |
+| v2 | Décapant plus puissant: pinceau plus large (0,11), 0,3 s pour traverser une couche, couches profondes moins dures (0,1), vitesse 2 | Plus de puissance demandée | |
 
 ## Accidents et surprises
 
