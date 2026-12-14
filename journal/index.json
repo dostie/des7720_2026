@@ -52,6 +52,13 @@
     {
       "date": "2026-12-13",
       "type": "expérimentation",
+      "titre": "expérimentation: Décape",
+      "theme": "",
+      "fichier": "journal/2026-12-13_exp-decape.md"
+    },
+    {
+      "date": "2026-12-13",
+      "type": "expérimentation",
       "titre": "expérimentation: Store",
       "theme": "",
       "fichier": "journal/2026-12-13_exp-store.md"
