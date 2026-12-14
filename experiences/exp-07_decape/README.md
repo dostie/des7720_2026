@@ -19,6 +19,7 @@ L'image du visage reste en mémoire pendant l'expérience, jamais enregistrée n
 | Version | Changement | Effet observé | Commit |
 |---|---|---|---|
 | v0 | Sept couches, souris, bord déchiré, visage pris au départ | | |
+| v1 | Grattage plus sensible (0,6 s, vitesse 3), la couche s'amincit avant de se déchirer, plus d'avertissement sur la photo du visage | Rien n'apparaissait derrière la première image | La personne ne sait pas qu'on prend son visage |
 
 ## Accidents et surprises
 

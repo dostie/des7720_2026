@@ -19,9 +19,9 @@ const REGLAGES = {
 
   pinceau: {
     rayon: 0.085,            // part du plus petit côté de l'écran: la taille de la zone décapée
-    duree: 1.1,              // secondes de grattage soutenu au même endroit pour traverser la première couche
+    duree: 0.6,              // secondes de grattage soutenu au même endroit pour traverser la première couche
     effort: 0.22,            // chaque couche plus profonde est plus dure à traverser, de ce facteur
-    vitesse: 6,              // le grattage est plein à cette vitesse (en rayons par seconde); plus lent = plus faible
+    vitesse: 3,              // le grattage est plein à cette vitesse (en rayons par seconde); plus lent = plus faible
     douceur: 1.5             // 1 = bord du pinceau très doux, plus grand = plus concentré au centre
   },
   carte: { largeur: 360 },   // résolution de la carte de profondeur (la hauteur suit l'écran)
@@ -29,7 +29,8 @@ const REGLAGES = {
     bruit: 0.4,              // irrégularité du bord déchiré
     bord: 0.12,              // épaisseur du bord, en profondeur: plus petit = coupure plus nette
     lisere: '#f1ead9',       // couleur du papier à l'endroit de la déchirure
-    ombre: 0.5               // force de l'ombre portée sur la couche dessous
+    ombre: 0.5,              // force de l'ombre portée sur la couche dessous
+    usure: 0.55              // la couche s'amincit avant de se déchirer: transparence maximale juste avant le trou
   },
   fin: { part: 0.4, attente: 10000 }, // quand le visage couvre cette part de l'écran pendant `attente` ms, on recommence
 
@@ -255,7 +256,8 @@ function calculerMasques() {
     for (let i = 0; i < D.length; i++) {
       const d = D[i] + (bruit[i] - 0.5) * dc.bruit;
       const a = borne((seuil - d) / dc.bord, 0, 1);
-      m[i * 4 + 3] = a * 255;
+      const usure = borne(d - j, 0, 1);
+      m[i * 4 + 3] = Math.min(a, 1 - dc.usure * usure) * 255;
       const r = 4 * a * (1 - a) * (0.5 + 0.5 * fibre[i]);
       l[i * 4] = lr; l[i * 4 + 1] = lg; l[i * 4 + 2] = lb; l[i * 4 + 3] = r * 255;
       if (a < 1) tout = false;
@@ -338,19 +340,13 @@ function dessinerAccueil(ctx, maintenant) {
   text('cliquer pour entrer', width / 2, height * 0.68);
   fill(255, 150);
   textSize(Math.max(11, height * 0.016));
-  text('la page va demander ta caméra pour prendre ton visage', width / 2, height * 0.73);
-  text('rien n\'est enregistré ni envoyé', width / 2, height * 0.76);
 }
 
 function dessinerAttente(maintenant) {
   noStroke(); textAlign(CENTER, CENTER);
   fill(255, 200 + 55 * Math.sin(maintenant / 400));
   textSize(Math.max(16, height * 0.03));
-  const msg = erreurCamera ? 'sans caméra, on continue' : (premiereCapture ? 'ne bouge plus' : 'regarde l\'écran, les bras baissés');
-  text(msg, width / 2, height / 2);
-  fill(255, 120);
-  textSize(Math.max(11, height * 0.016));
-  text('une photo de ton visage sera cachée tout au fond', width / 2, height / 2 + height * 0.05);
+  text('un instant', width / 2, height / 2);
 }
 
 function dessinerTitre() {
