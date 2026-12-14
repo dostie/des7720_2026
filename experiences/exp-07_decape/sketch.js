@@ -18,10 +18,10 @@ const REGLAGES = {
   manifeste: '../exp-05_store/medias.json', // les images de Store (les fichiers ne sont pas dupliqués)
 
   pinceau: {
-    rayon: 0.085,            // part du plus petit côté de l'écran: la taille de la zone décapée
-    duree: 0.6,              // secondes de grattage soutenu au même endroit pour traverser la première couche
-    effort: 0.22,            // chaque couche plus profonde est plus dure à traverser, de ce facteur
-    vitesse: 3,              // le grattage est plein à cette vitesse (en rayons par seconde); plus lent = plus faible
+    rayon: 0.11,             // part du plus petit côté de l'écran: la taille de la zone décapée
+    duree: 0.3,              // secondes de grattage soutenu au même endroit pour traverser la première couche
+    effort: 0.1,             // chaque couche plus profonde est plus dure à traverser, de ce facteur
+    vitesse: 2,              // le grattage est plein à cette vitesse (en rayons par seconde); plus lent = plus faible
     douceur: 1.5             // 1 = bord du pinceau très doux, plus grand = plus concentré au centre
   },
   carte: { largeur: 360 },   // résolution de la carte de profondeur (la hauteur suit l'écran)
