@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base target="_blank">
+<title>Tout va bien?! / DES7720, projet final</title>
+<style>
+:root { --bg:#fafafa; --fg:#111; --dim:#888; --ac:#e8590c; }
+[data-theme="dark"] { --bg:#111; --fg:#ddd; --dim:#777; --ac:#ff922b; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body { font: 14px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; padding: 2rem 1.5rem 4rem; max-width: 76ch; }
+a { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--dim); }
+a:hover { color: var(--ac); border-bottom-color: var(--ac); }
+h1 { font: inherit; font-weight: 700; margin: 1.5rem 0 0; }
+h2 { font: inherit; font-weight: 700; margin: 2rem 0 .5rem; }
+p { margin: 0 0 1rem; }
+.dim { color: var(--dim); }
+#maquette { margin: 1.5rem 0 0; }
+#maquette img, #maquette video { width: 100%; height: auto; display: block; }
+.cta { display: inline-block; margin: 1rem 0 0; padding: .4rem 1rem; border: 1px solid var(--fg); }
+.cta:hover { border-color: var(--ac); }
+ul { margin: 0; padding-left: 2ch; }
+</style>
+</head>
+<body>
+<a href="index.html" target="_self">&lt; timeline</a>
+<h1>Tout va bien?!</h1>
+<div class="dim">DES7720, projet final, Sébastien Dostie</div>
+
+<div id="maquette"></div>
+
+<h2>Le concept</h2>
+<p>Une fenêtre plein pied, stores fermés. En s'approchant, les lattes s'entrouvrent sur un écran de nouvelles qui ne s'arrête jamais. Un balayage fait passer à la suivante, toujours un peu plus alarmante. De temps en temps, au hasard, une image douce arrive (un bébé, un champ de fleurs). Un compteur discret sur le rebord additionne le temps passé devant la fenêtre.</p>
+<p>Le propos: reproduire en grand format la mécanique des algorithmes de réseaux sociaux, qui carburent au sensationnalisme et à la colère (vrais ou faux), avec la récompense variable pour faire rester. Pendant ce temps, on regarde moins ce qui nous entoure.</p>
+
+<h2>La démarche</h2>
+<p>Le projet vient de Voyeur (des tuiles qui s'ouvrent là où le regard s'attarde), puis de Store, où des lattes de store vénitien dévoilent une image selon le geste. Store a montré que balayer pour changer d'état fatigue vite; Décape a essayé le grattage. Ici, on reprend Store avec une autre entrée: l'approche, au lieu du balayage.</p>
+<ul>
+<li><a href="journal.html?f=journal/cheminement.md">le cheminement, du cours 1 à aujourd'hui</a></li>
+<li><a href="journal.html?f=journal/journal-de-bord.md">le journal de bord</a></li>
+</ul>
+
+<a class="cta" href="experiences/exp-08_tout-va-bien/">[ ouvrir l'expérience p5.js ]</a>
+<div class="dim" style="margin-top:.5rem">Chrome, plein écran (touche f). Molette ou flèches haut/bas pour s'approcher, glisser ou flèches gauche/droite pour passer à la suivante.</div>
+
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); } catch (e) {}
+// La maquette situationnelle (photomontage ou vidéo): le premier fichier trouvé dans projet/ est affiché.
+(function () {
+  const zone = document.getElementById('maquette');
+  const essais = [['img', 'projet/maquette.jpg'], ['img', 'projet/maquette.png'], ['video', 'projet/maquette.webm']];
+  function suite(k) {
+    if (k >= essais.length) { zone.innerHTML = '<div class="dim">(maquette situationnelle à venir)</div>'; return; }
+    const [type, src] = essais[k], el = document.createElement(type);
+    if (type === 'video') { el.controls = true; el.muted = true; el.loop = true; el.playsInline = true; }
+    el.onerror = () => suite(k + 1);
+    el.addEventListener(type === 'img' ? 'load' : 'loadeddata', () => { zone.textContent = ''; zone.appendChild(el); });
+    el.src = src;
+  }
+  suite(0);
+})();
+</script>
+</body>
+</html>

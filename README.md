@@ -36,8 +36,7 @@ Thème de la partie 2: **le code comme matière**. Le code (p5.js) sert à fabri
 | 2026-12-07 | cours 4 | [exp-06 store vertical](experiences/exp-06_store-vertical/) | Variante de [Store](../exp-05_store/README.md). Né d'une observation du 2026-12-13: le mouvement bas/haut du store vénitien est fatigant ... |
 | 2026-12-07 | cours 4 | [exp-07 decape](experiences/exp-07_decape/) | On gratte avec la souris, les mains ou l'orientation de la tête pour retirer des couches d'image, comme on décape une peinture. Sept couc... |
 | 2026-12-14 | cours 5 | [exp-08 tout va bien](experiences/exp-08_tout-va-bien/) | Reprise de Store, avec une autre entrée: l'approche au lieu du balayage. Une fenêtre plein pied, stores fermés. En s'approchant, les latt... |
-| 2026-12-21 | Dépôt projet final | [l'expérimentation p5.js, exp-08 tout va bien](experiences/exp-08_tout-va-bien/) | Reprise de Store, avec une autre entrée: l'approche au lieu du balayage. Une fenêtre plein pied, stores fermés. En s'approchant, les latt... |
-| 2026-12-21 | Dépôt projet final | maquette situationnelle (photomontage, peut-être une vidéo): une personne devant la grande fenêtre |  |
+| 2026-12-21 | Projet final | [Tout va bien?!](projet-final.html) |  |
 <!-- INDEX:FIN -->
 
 ## Jalons

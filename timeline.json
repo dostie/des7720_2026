@@ -54,11 +54,10 @@
     },
     {
       "date": "2026-12-21",
-      "groupe": "Dépôt projet final",
+      "groupe": "Projet final",
       "journal": "journal/journal-de-bord.md",
       "items": [
-        { "nom": "l'expérimentation p5.js, exp-08 tout va bien", "lien": "experiences/exp-08_tout-va-bien/" },
-        { "nom": "maquette situationnelle (photomontage, peut-être une vidéo): une personne devant la grande fenêtre" }
+        { "nom": "Tout va bien?!", "lien": "projet-final.html" }
       ]
     }
   ]
