@@ -1,4 +1,4 @@
-// exp-08, Tout va bien?!
+// exp-08, Dopamine (Tout va bien?!)
 // Intention: une fenêtre plein pied, stores fermés. En s'approchant, les lattes s'entrouvrent sur un écran de nouvelles
 // qui ne s'arrête jamais. Balayer fait passer à la suivante, toujours un peu plus alarmante. De temps en temps, au hasard,
 // une image douce (un bébé, un champ de fleurs) tombe, comme la récompense variable des réseaux sociaux.
@@ -12,15 +12,17 @@
 //   positif = tirage au hasard après quelques nouvelles, jamais deux de suite (récompense variable)
 
 const VERSION = {
-  numero: 'v1',
+  numero: 'v2',
   modifs: [
-    'plus de montant ni de cordon au centre de la fenêtre',
-    'les lattes fermées laissent filtrer une fente d\'image (plafond 0,9)',
-    'titre pop-art années 80: explosion, Impact en relief, points ben-day, autocollants'
+    'le titre devient DOPAMINE, avec TOUT VA BIEN ?! en bandeau dessous (réglages titre et sousTitre)',
+    'l\'explosion s\'élargit pour contenir le mot, les autocollants suivent',
+    'v1: plus de montant ni de cordon; lattes fermées qui filtrent l\'image; titre pop-art années 80'
   ]
 };
 
 const REGLAGES = {
+  titre: 'DOPAMINE',          // grand mot sur l'explosion pop-art
+  sousTitre: 'TOUT VA BIEN ?!', // bandeau sous le grand mot
   manifeste: 'medias.json',   // listes de noms de fichiers: nouvelles dans assets/nouvelles/, positifs dans assets/positif/
   hauteurLatte: 58,           // px: hauteur cible d'une latte (leur nombre s'ajuste)
   raideur: 70,                // ressort: plus grand = plus vif
@@ -350,11 +352,14 @@ function dessinerTitre(L, ouverture) {
   const ctx = drawingContext;
   ctx.globalAlpha = a;
   const R = Math.min(L.pw * 0.4, L.ph * 0.47) * (1 + 0.025 * Math.sin(t * 7));
+  const sx = constrain((L.pw * 0.48) / R, 1, 1.3);   // l'explosion s'étire à l'horizontale pour contenir le mot
 
   push();
   translate(L.px + L.pw / 2, L.py + L.ph / 2);
   rotate(-0.06 + 0.02 * Math.sin(t * 2.3));
 
+  push();
+  scale(sx, 1);
   // explosion jaune, avec son ombre noire décalée
   const grande = etoile(18, R, R * 0.78, 0, 0.07);
   fill(0); noStroke();
@@ -378,17 +383,37 @@ function dessinerTitre(L, ouverture) {
   for (let gy = -R; gy < R; gy += pas) {
     for (let gx = -R; gx < R; gx += pas) {
       const x = gx + (Math.round(gy / pas) % 2 ? pas / 2 : 0);
-      circle(x, gy, pas * constrain(map(gy, -R * 0.6, R * 0.8, 0.1, 0.8), 0.1, 0.8));
+      const d = pas * constrain(map(gy, -R * 0.6, R * 0.8, 0.1, 0.8), 0.1, 0.8);
+      ellipse(x, gy, d / sx, d);
     }
   }
   ctx.restore();
+  pop();
 
-  motPop('TOUT VA', -R * 0.26, R * 0.55, R * 1.35);
-  motPop('BIEN ?!', R * 0.28, R * 0.8, R * 1.4);
+  // le grand mot
+  motPop(REGLAGES.titre, -R * 0.14, R * 0.7, R * 1.55 * sx);
+
+  // bandeau TOUT VA BIEN ?!
+  push();
+  translate(0, R * 0.42);
+  rotate(-0.05 + 0.015 * Math.sin(t * 3.1));
+  rectMode(CENTER);
+  const bl = R * 1.35 * sx, bh = R * 0.27;
+  noStroke(); fill(255, 0, 140);
+  rect(R * 0.03, R * 0.03, bl, bh);
+  fill(0); stroke(255); strokeWeight(R * 0.015);
+  rect(0, 0, bl, bh);
+  textFont('Impact'); textStyle(NORMAL); textAlign(CENTER, CENTER);
+  textSize(R * 0.17);
+  if (textWidth(REGLAGES.sousTitre) > bl * 0.9) textSize(R * 0.17 * bl * 0.9 / textWidth(REGLAGES.sousTitre));
+  noStroke(); fill(255, 226, 0);
+  text(REGLAGES.sousTitre, 0, R * 0.01);
+  rectMode(CORNER);
+  pop();
 
   // autocollant SUPER FLASH
   push();
-  translate(-R * 0.8, -R * 0.62);
+  translate(-R * 0.8 * sx, -R * 0.62);
   rotate(-0.28 + 0.05 * Math.sin(t * 5));
   fill(255, 0, 140); stroke(0); strokeWeight(R * 0.02);
   polygone(etoile(11, R * 0.3, R * 0.22, 0, 0.04));
@@ -399,7 +424,7 @@ function dessinerTitre(L, ouverture) {
 
   // autocollant NOUVEAU!
   push();
-  translate(R * 0.82, R * 0.6);
+  translate(R * 0.82 * sx, R * 0.6);
   rotate(0.22 - 0.05 * Math.sin(t * 5));
   fill(0, 200, 240); stroke(0); strokeWeight(R * 0.02);
   polygone(etoile(9, R * 0.3, R * 0.23, 0.2, 0.04));

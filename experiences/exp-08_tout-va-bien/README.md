@@ -1,4 +1,4 @@
-# exp-08, Tout va bien?!
+# exp-08, Dopamine (Tout va bien?!)
 
 ## Intention de design
 Reprise de Store, avec une autre entrée: l'approche au lieu du balayage. Une fenêtre plein pied, stores fermés. En s'approchant, les lattes s'entrouvrent sur un écran de nouvelles qui ne s'arrête jamais. Un balayage fait passer à la suivante, toujours un peu plus alarmante. De temps en temps, au hasard, une image douce arrive (un bébé, un champ de fleurs). Un compteur discret sur le rebord additionne le temps passé devant la fenêtre.
@@ -29,6 +29,7 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 |---|---|---|---|
 | v0 | Cadre, stores à ressort, nouvelles de remplacement, intensité, récompense variable, compteur | | |
 | v1 | Plus de montant ni de cordon au centre; lattes fermées qui laissent filtrer l'image (`plafond` 0,9); titre pop-art années 80 | | |
+| v2 | Titre DOPAMINE sur l'explosion pop-art, TOUT VA BIEN ?! en bandeau dessous (`titre`, `sousTitre`) | | |
 
 ## Suite prévue
 - Distance du visage par caméra (MediaPipe, déjà dans `libs/mediapipe/`) pour ouvrir les stores, et balayage de la main.
