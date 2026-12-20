@@ -37,7 +37,7 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 | v5 | Quand personne n'est devant la fenêtre, le titre défile en accroches marketing brutales (`accroches`), avec couleurs et étiquettes qui changent | | |
 | v6 | Écran d'accueil (la caméra se demande au clic), intro avant l'ouverture, ouverture lente et sans saut, regard de face qui ouvre, tête tournée qui referme, accroches seulement à la fermeture, logo seulement quand la personne part | | |
 | v7 | Aides pop-art pour reculer jusqu'à la distance de départ X (RECULEZ!, C'EST BON!) et voix, puis approche ou regard long qui ouvre; recul et tête tournée referment; accroches seulement stores fermés; balayage de la main plus tolérant; panneau de test lisible; thème clair ou sombre selon le système (touche t) | | |
-| v8 | Essai: un astérisque pop-art accroché au A du logo DOPAMINE, qui renvoie à la mention du bas (*aucune garantie) | | |
+| v8 | Essai d'un astérisque pop-art accroché au A du logo, retiré: l'étoile ne se lit pas comme un astérisque; le logo reste celui de la v7 | | |
 
 ## Suite prévue
 - Réaction du visage (surprise, froncement) pour nourrir l'intensité, avec les blendshapes du détecteur de visage.

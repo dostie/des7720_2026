@@ -14,7 +14,7 @@
 const VERSION = {
   numero: 'v8',
   modifs: [
-    'essai: un astérisque pop-art accroché au A du logo DOPAMINE, qui renvoie à la mention du bas (*aucune garantie)',
+    'essai d\'un astérisque accroché au A du logo, retiré: l\'étoile ne se lit pas comme un astérisque (voir l\'historique)',
     'voix (reculez, encore un peu, vous y êtes presque, c\'est bon), puis les stores s\'entrouvrent et le logo tombe (touche m: muet)',
     'la personne est guidée jusqu\'à la distance de départ X (environ 1,2 m) par des aides pop-art, puis approcher ou regarder longtemps ouvre',
     'reculer, tourner la tête ferme; les accroches n\'apparaissent que stores refermés à leur état de départ',
@@ -476,14 +476,13 @@ function polygone(pts, dx, dy) {
 }
 
 // mot en relief: ombre magenta, extrusion bleue, contour noir, face blanche
-function motPop(txt, y, taille, largeurMax, asterisque) {
+function motPop(txt, y, taille, largeurMax) {
   textFont('Impact');
   textStyle(NORMAL);
   textSize(taille);
   const w = textWidth(txt);
   if (w > largeurMax) taille *= largeurMax / w;
   textSize(taille);
-  const w2 = textWidth(txt);   // largeur finale: l'astérisque se place sur le bord droit
   textAlign(CENTER, CENTER);
   push();
   translate(0, y);
@@ -500,21 +499,6 @@ function motPop(txt, y, taille, largeurMax, asterisque) {
   text(txt, 0, 0);
   noStroke(); fill(255);
   text(txt, 0, 0);
-  if (asterisque) {
-    // astérisque accroché au coin haut droit de la dernière lettre: il renvoie à la mention du bas (*aucune garantie)
-    const cx = w2 / 2 - taille * 0.02, cy = -taille * 0.36, Ra = taille * 0.3;
-    const br = etoile(6, Ra, Ra * 0.4, -HALF_PI, 0);
-    stroke(255, 0, 140); strokeWeight(taille * 0.05); fill(255, 0, 140);
-    polygone(br, cx + taille * 0.14, cy + taille * 0.14);
-    for (let k = 10; k >= 1; k--) {
-      stroke(0, 60, 170); fill(0, 60, 170);
-      polygone(br, cx + k * d, cy + k * d);
-    }
-    stroke(0); strokeWeight(taille * 0.1); fill(0);
-    polygone(br, cx, cy);
-    noStroke(); fill(255);
-    polygone(br, cx, cy);
-  }
   pop();
   textFont('Helvetica Neue');
 }
@@ -635,7 +619,7 @@ function dessinerTitre(L, ouverture) {
   const rangs = [acc.haut, acc.bas];
   const pas2 = R * 0.56;
   rangs.forEach((mot, k) => {
-    motPop(mot, (k - (rangs.length - 1) / 2) * pas2 - R * 0.03, R * 0.7, R * 1.3 * sx, k === 0 && acc.haut === 'DOPA');   // astérisque sur le logo seulement
+    motPop(mot, (k - (rangs.length - 1) / 2) * pas2 - R * 0.03, R * 0.7, R * 1.3 * sx);
   });
 
   // autocollant rose
