@@ -1,0 +1,562 @@
+// exp-08, Tout va bien?!
+// Intention: une fenêtre plein pied, stores fermés. En s'approchant, les lattes s'entrouvrent sur un écran de nouvelles
+// qui ne s'arrête jamais. Balayer fait passer à la suivante, toujours un peu plus alarmante. De temps en temps, au hasard,
+// une image douce (un bébé, un champ de fleurs) tombe, comme la récompense variable des réseaux sociaux.
+// Un compteur discret, sur le rebord, additionne le temps passé devant la fenêtre.
+//
+// Mécanisme (v0, sans caméra):
+//   approche = molette ou flèches haut/bas (à remplacer par la distance du visage, v1) -> ouverture des lattes
+//   balayage = glisser la souris vite à l'horizontale, ou flèches gauche/droite
+//   intensité (0 à 1) = ce que l'algorithme "croit" que la personne veut: elle monte à chaque nouvelle vue,
+//                       plus vite si la personne est restée dessus; elle gouverne le bandeau, le ticker, les titres, la secousse
+//   positif = tirage au hasard après quelques nouvelles, jamais deux de suite (récompense variable)
+
+const VERSION = {
+  numero: 'v0',
+  modifs: [
+    'cadre de fenêtre, stores à ressort qui s\'ouvrent selon l\'approche (molette ou flèches)',
+    'nouvelles et images douces qui défilent par balayage, avec images de remplacement tant qu\'il n\'y a pas de clips',
+    'intensité qui monte, bandeau URGENT, ticker, VRAI?/FAUX?, compteur de temps sur le rebord'
+  ]
+};
+
+const REGLAGES = {
+  manifeste: 'medias.json',   // listes de noms de fichiers: nouvelles dans assets/nouvelles/, positifs dans assets/positif/
+  hauteurLatte: 58,           // px: hauteur cible d'une latte (leur nombre s'ajuste)
+  raideur: 70,                // ressort: plus grand = plus vif
+  amortissement: 10,          // ressort: plus petit = plus de rebond
+  couplage: 22,               // les lattes se tirent les unes les autres (cordons d'un vrai store)
+  seuilRegard: 0.15,          // ouverture moyenne à partir de laquelle la personne "regarde" (le compteur tourne)
+  pasOuverture: 0.12,         // flèches: part d'ouverture par appui
+  sensibiliteMolette: 0.0012,
+
+  balayage: {
+    distance: 0.22,           // part de la largeur à traverser
+    duree: 700,               // ms maximum pour la traverser
+    transition: 380           // ms: glissement d'une nouvelle à l'autre
+  },
+
+  positif: {
+    probabilite: 0.18,        // chance, à chaque balayage, qu'une image douce arrive (après `minimum` nouvelles)
+    minimum: 2,               // nouvelles minimum entre deux images douces
+    maximum: 9,               // au bout de ce nombre, la récompense arrive à coup sûr
+    retombee: 0.0             // de combien l'intensité redescend après une image douce (0 = jamais: le cliquet ne recule pas)
+  },
+
+  intensite: {
+    depart: 0.2,
+    resteSec: 3,              // rester au moins ce temps sur une nouvelle compte comme de l'intérêt
+    gainReste: 0.13,          // montée si la personne est restée
+    gainRapide: 0.04          // montée même si elle a passé vite: l'algorithme ne se calme jamais
+  },
+
+  cadre: { marge: 0.03, epaisseur: 0.03, rebord: 0.075, montant: 0.012 } // parts de la plus petite dimension
+};
+
+const TITRES = [
+  ['Une situation inquiétante se précise', 'Ce que l\'on sait pour l\'instant', 'Les autorités restent prudentes', 'Un incident fait réagir'],
+  ['La situation s\'aggrave', 'Scandale: les révélations s\'accumulent', 'Colère: la tension monte partout', 'Personne n\'avait vu ça venir'],
+  ['ALERTE MAXIMALE: ça empire', 'TOUT BASCULE: regardez avant qu\'il soit trop tard', 'Indignation générale: c\'est pire que prévu', 'ILS NOUS CACHENT LA VÉRITÉ']
+];
+const MOTS = ['ALERTE', 'DIRECT', 'CRISE', 'CHOC'];
+
+let pool = { nouvelles: [], positifs: [] };
+let cur = null, prev = null;
+let trans = { debut: -9999, dir: 1 };
+let lattes = [];            // { a, v }: a = 1 fermée, 0 de profil (ouverte)
+let ouvertureCible = 0;
+let intensite = REGLAGES.intensite.depart;
+let tempsTotal = 0;         // s passées devant la fenêtre
+let depuisPositif = 0;      // nouvelles vues depuis la dernière image douce
+let nbBalayages = 0;
+let appui = null;
+let aide = false;
+let buildInfo = '';
+let debutPage = 0;
+let dernierTemps = 0;
+
+// ---------- p5 ----------
+
+function setup() {
+  createCanvas(windowWidth, windowHeight);
+  textFont('Helvetica Neue');
+  debutPage = millis();
+  dernierTemps = millis();
+  chargerManifeste();
+  fetch('sketch.js', { method: 'HEAD' }).then(r => {
+    const d = r.headers.get('last-modified');
+    if (d) buildInfo = new Date(d).toLocaleString('fr-CA');
+  }).catch(() => {});
+}
+
+function windowResized() {
+  resizeCanvas(windowWidth, windowHeight);
+  lattes = [];
+}
+
+function draw() {
+  const maintenant = millis();
+  const dt = Math.min((maintenant - dernierTemps) / 1000, 0.033);
+  dernierTemps = maintenant;
+  background(38, 35, 32);
+
+  const L = mesures();
+  majLattes(L, dt);
+  const ouverture = ouvertureMoyenne();
+  const regarde = ouverture > REGLAGES.seuilRegard;
+  if (regarde) {
+    tempsTotal += dt;
+    if (cur) cur.tempsRegarde += dt;
+  }
+
+  // contenu derrière les lattes, rogné à la vitre
+  drawingContext.save();
+  drawingContext.beginPath();
+  drawingContext.rect(L.px, L.py, L.pw, L.ph);
+  drawingContext.clip();
+  dessinerContenu(L, maintenant / 1000);
+  dessinerLattes(L);
+  dessinerTitre(L, ouverture);
+  drawingContext.restore();
+
+  dessinerCadre(L);
+  dessinerRebord(L, maintenant);
+  if (aide) dessinerAide();
+}
+
+// ---------- entrées ----------
+
+function mouseWheel(e) {
+  ouvertureCible = constrain(ouvertureCible - e.delta * REGLAGES.sensibiliteMolette, 0, 1);
+  return false;
+}
+
+function keyPressed() {
+  const fleche = [UP_ARROW, DOWN_ARROW, LEFT_ARROW, RIGHT_ARROW].includes(keyCode) || key === ' ';
+  if (keyCode === UP_ARROW) ouvertureCible = constrain(ouvertureCible + REGLAGES.pasOuverture, 0, 1);
+  if (keyCode === DOWN_ARROW) ouvertureCible = constrain(ouvertureCible - REGLAGES.pasOuverture, 0, 1);
+  if (keyCode === RIGHT_ARROW || key === ' ' || key === 'n' || key === 'N') balayer(1);
+  if (keyCode === LEFT_ARROW) balayer(-1);
+  if (key === 'a' || key === 'A') aide = !aide;
+  if (key === 'f' || key === 'F') fullscreen(!fullscreen());
+  if (key === 'r' || key === 'R') recommencer();
+  if (fleche) return false;   // ne bloque pas les raccourcis du navigateur (Cmd+R, etc.)
+}
+
+function mousePressed() {
+  appui = { x: mouseX, y: mouseY, t: millis() };
+}
+
+function mouseReleased() {
+  if (!appui) return;
+  const dx = mouseX - appui.x, dy = mouseY - appui.y, dt = millis() - appui.t;
+  appui = null;
+  const B = REGLAGES.balayage;
+  if (Math.abs(dx) > width * B.distance && Math.abs(dx) > Math.abs(dy) * 1.5 && dt < B.duree) {
+    balayer(dx < 0 ? 1 : -1);   // glisser vers la gauche amène la suivante par la droite
+  }
+}
+
+// ---------- contenu et algorithme ----------
+
+function chargerManifeste() {
+  loadJSON(REGLAGES.manifeste, m => construirePool(m), () => construirePool({}));
+}
+
+function construirePool(m) {
+  pool.nouvelles = (m.nouvelles || []).map(f => ({ type: 'nouvelle', src: 'assets/nouvelles/' + f }));
+  pool.positifs = (m.positifs || []).map(f => ({ type: 'positif', src: 'assets/positif/' + f }));
+  // images de remplacement générées, tant qu'il n'y a pas de vrais clips
+  if (!pool.nouvelles.length) for (let i = 0; i < 6; i++) pool.nouvelles.push({ type: 'nouvelle', src: null });
+  if (!pool.positifs.length) for (let i = 0; i < 3; i++) pool.positifs.push({ type: 'positif', src: null });
+  [...pool.nouvelles, ...pool.positifs].forEach((it, i) => { it.graine = i * 7.31; it.mot = MOTS[i % MOTS.length]; });
+  recommencer();
+}
+
+function recommencer() {
+  intensite = REGLAGES.intensite.depart;
+  tempsTotal = 0;
+  depuisPositif = 0;
+  nbBalayages = 0;
+  prev = null;
+  cur = choisir('nouvelle');
+  activer(cur);
+}
+
+function choisir(type) {
+  const liste = type === 'positif' ? pool.positifs : pool.nouvelles;
+  if (!liste.length) return null;
+  let it, essais = 0;
+  do { it = random(liste); essais++; } while (it === cur && liste.length > 1 && essais < 10);
+  return it;
+}
+
+function activer(it) {
+  if (!it) return;
+  it.debut = millis();
+  it.tempsRegarde = 0;
+  it.stamp = random() < 0.5;
+  it.rotStamp = random(-0.12, 0.12);
+  it.titre = random(TITRES[Math.min(2, Math.floor(intensite * 2.999))]);
+  it.spectateurs = Math.floor(random(800, 4000) * (1 + intensite * 6));
+  if (it.src && !it.pret) preparerVideo(it);
+  else if (it.video) it.video.loop();
+}
+
+function preparerVideo(it) {
+  it.pret = true;
+  it.video = createVideo(it.src);
+  it.video.hide();
+  it.video.elt.muted = true;
+  it.video.volume(0);
+  it.video.elt.setAttribute('playsinline', '');
+  it.video.elt.onerror = () => { it.video = null; it.src = null; };
+  it.video.loop();
+}
+
+function balayer(dir) {
+  if (!cur || millis() - trans.debut < REGLAGES.balayage.transition) return;
+  nbBalayages++;
+
+  // ce que l'algorithme apprend: la personne est restée, ou elle est passée vite
+  if (cur.type === 'nouvelle') {
+    const I = REGLAGES.intensite;
+    intensite = Math.min(1, intensite + (cur.tempsRegarde >= I.resteSec ? I.gainReste : I.gainRapide));
+    depuisPositif++;
+  }
+
+  // récompense variable: jamais deux de suite, jamais trop tôt, jamais trop tard
+  const P = REGLAGES.positif;
+  const veutPositif = cur.type === 'nouvelle' && depuisPositif >= P.minimum &&
+                      (depuisPositif >= P.maximum || random() < P.probabilite);
+  const suivante = veutPositif ? choisir('positif') : choisir('nouvelle');
+  if (!suivante) return;
+  if (suivante.type === 'positif') {
+    depuisPositif = 0;
+    intensite = Math.max(0, intensite - P.retombee);
+  }
+
+  if (prev && prev.video) prev.video.pause();
+  prev = cur;
+  cur = suivante;
+  activer(cur);
+  trans = { debut: millis(), dir };
+}
+
+// ---------- mise en page ----------
+
+function mesures() {
+  const m = Math.min(width, height);
+  const C = REGLAGES.cadre;
+  const marge = m * C.marge, ep = m * C.epaisseur, rebord = m * C.rebord;
+  const px = marge + ep, py = marge + ep;
+  const pw = width - 2 * px;
+  const ph = height - marge - rebord - ep - py;
+  return { m, marge, ep, rebord, px, py, pw, ph, montant: m * C.montant };
+}
+
+// ---------- stores ----------
+
+function majLattes(L, dt) {
+  const n = Math.max(4, Math.round(L.ph / REGLAGES.hauteurLatte));
+  if (lattes.length !== n) lattes = Array.from({ length: n }, () => ({ a: 1, v: 0 }));
+  const cible = 1 - ouvertureCible;
+  const R = REGLAGES;
+  const acc = lattes.map((s, i) => {
+    const haut = lattes[i - 1] ? lattes[i - 1].a : s.a;
+    const bas = lattes[i + 1] ? lattes[i + 1].a : s.a;
+    return R.raideur * (cible - s.a) - R.amortissement * s.v + R.couplage * (haut + bas - 2 * s.a);
+  });
+  lattes.forEach((s, i) => {
+    s.v += acc[i] * dt;
+    s.a = constrain(s.a + s.v * dt, -1, 1);
+  });
+}
+
+function ouvertureMoyenne() {
+  if (!lattes.length) return 0;
+  return 1 - lattes.reduce((t, s) => t + Math.abs(s.a), 0) / lattes.length;
+}
+
+function dessinerLattes(L) {
+  const n = lattes.length;
+  const h = L.ph / n;
+  noStroke();
+  lattes.forEach((s, i) => {
+    const f = Math.abs(s.a);
+    const bh = lerp(3, h * 0.985, f);
+    const yc = L.py + (i + 0.5) * h;
+    const teinte = lerp(150, 218, f) - (s.a < 0 ? 18 : 0);
+    fill(teinte, teinte - 3, teinte - 10);
+    rect(L.px, yc - bh / 2, L.pw, bh);
+    fill(0, 55 * f);                       // ombre sous la latte
+    rect(L.px, yc + bh / 2, L.pw, Math.min(3, h * 0.08));
+    fill(255, 40 * f);                     // reflet sur le dessus
+    rect(L.px, yc - bh / 2, L.pw, 1.5);
+  });
+  // cordon central
+  stroke(120, 115, 108);
+  strokeWeight(1.5);
+  line(L.px + L.pw * 0.5, L.py, L.px + L.pw * 0.5, L.py + L.ph);
+  noStroke();
+}
+
+function dessinerTitre(L, ouverture) {
+  const alpha = 255 * (1 - constrain(ouverture * 5, 0, 1));
+  if (alpha < 2) return;
+  fill(70, 66, 60, alpha);
+  noStroke();
+  textAlign(CENTER, CENTER);
+  textStyle(BOLD);
+  textSize(L.ph * 0.09);
+  text('Tout va bien?!', L.px + L.pw / 2, L.py + L.ph / 2);
+  textStyle(NORMAL);
+}
+
+// ---------- contenu derrière la vitre ----------
+
+function dessinerContenu(L, t) {
+  if (!cur) return;
+  const T = REGLAGES.balayage.transition;
+  const p = constrain((millis() - trans.debut) / T, 0, 1);
+  const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+  if (p >= 1 && prev) { if (prev.video) prev.video.pause(); prev = null; }
+  if (prev) dessinerItem(prev, L.px - trans.dir * e * L.pw, L.py, L.pw, L.ph, t);
+  dessinerItem(cur, L.px + trans.dir * (1 - e) * L.pw, L.py, L.pw, L.ph, t);
+}
+
+function dessinerItem(it, x, y, w, h, t) {
+  push();
+  translate(x, y);
+  drawingContext.save();
+  drawingContext.beginPath();
+  drawingContext.rect(0, 0, w, h);
+  drawingContext.clip();
+
+  const secousse = it.type === 'nouvelle' ? intensite * intensite * 5 : 0;
+  push();
+  translate(random(-secousse, secousse), random(-secousse, secousse));
+  if (it.video && it.video.elt.readyState >= 2 && it.video.elt.videoWidth) {
+    const iw = it.video.elt.videoWidth, ih = it.video.elt.videoHeight;
+    const s = Math.max(w / iw, h / ih), sw = w / s, sh = h / s;
+    image(it.video, -secousse, -secousse, w + 2 * secousse, h + 2 * secousse, (iw - sw) / 2, (ih - sh) / 2, sw, sh);
+  } else if (it.type === 'nouvelle') {
+    imageNouvelle(it, w, h, t);
+  } else {
+    imagePositive(it, w, h, t);
+  }
+  pop();
+
+  if (it.type === 'nouvelle') coucheInfo(it, w, h, t);
+  else coucheDouce(w, h);
+
+  drawingContext.restore();
+  pop();
+}
+
+// images de remplacement (jusqu'à ce que de vrais clips soient dans assets/)
+function imageNouvelle(it, w, h, t) {
+  const I = intensite;
+  const g = drawingContext.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, 'rgb(' + Math.round(lerp(50, 150, I)) + ',10,18)');
+  g.addColorStop(1, 'rgb(18,6,10)');
+  drawingContext.fillStyle = g;
+  drawingContext.fillRect(0, 0, w, h);
+  noStroke();
+  for (let k = 0; k < 9; k++) {
+    const x = ((k * w / 6) + t * 40 * (1 + I * 2) + it.graine * 90) % (w * 1.4) - w * 0.2;
+    push();
+    translate(x, 0);
+    rotate(-0.4);
+    fill(255, 16);
+    rect(0, -h, w * 0.05, h * 3);
+    pop();
+  }
+  fill(255, 28 + 26 * Math.sin(t * 3 + it.graine));
+  textAlign(CENTER, CENTER);
+  textStyle(BOLD);
+  textSize(h * 0.2);
+  text(it.mot, w / 2, h * 0.36);
+  textStyle(NORMAL);
+}
+
+function imagePositive(it, w, h, t) {
+  const g = drawingContext.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, 'rgb(255,238,196)');
+  g.addColorStop(1, 'rgb(255,204,176)');
+  drawingContext.fillStyle = g;
+  drawingContext.fillRect(0, 0, w, h);
+  noStroke();
+  for (let k = 0; k < 10; k++) {
+    const cx = w * (0.1 + 0.8 * ((Math.sin(it.graine + k * 2.1 + t * 0.2) + 1) / 2));
+    const cy = h * (0.15 + 0.7 * ((Math.cos(it.graine * 1.3 + k * 1.7 + t * 0.15) + 1) / 2));
+    fill(255, 255, 255, 60);
+    circle(cx, cy, h * (0.1 + 0.05 * (k % 4)));
+  }
+}
+
+// la couche "chaîne d'info", dessinée par-dessus: c'est elle qui porte le sensationnalisme
+function coucheInfo(it, w, h, t) {
+  const I = intensite;
+  noStroke();
+  // teinte rouge qui monte avec l'intensité
+  fill(180, 0, 20, 30 * I);
+  rect(0, 0, w, h);
+
+  // EN DIRECT
+  const clignote = (Math.floor(t * 2) % 2) === 0;
+  fill(220, 20, 30, clignote ? 255 : 90);
+  circle(w * 0.035, h * 0.06, h * 0.025);
+  fill(255);
+  textAlign(LEFT, CENTER);
+  textStyle(BOLD);
+  textSize(h * 0.028);
+  text('EN DIRECT', w * 0.05, h * 0.06);
+
+  // spectateurs
+  textAlign(RIGHT, CENTER);
+  textStyle(NORMAL);
+  textSize(h * 0.024);
+  fill(255, 200);
+  text(it.spectateurs.toLocaleString('fr-CA') + ' spectateurs', w * 0.97, h * 0.06);
+
+  // VRAI? FAUX?: à haute intensité, la réponse change toute seule
+  const ambigu = I > 0.65;
+  const mot = (ambigu ? (Math.floor(t * 1.4) % 2 === 0) : it.stamp) ? 'VRAI?' : 'FAUX?';
+  push();
+  translate(w * 0.82, h * 0.2);
+  rotate(it.rotStamp);
+  noFill();
+  stroke(255, 235);
+  strokeWeight(h * 0.006);
+  rectMode(CENTER);
+  rect(0, 0, h * 0.2, h * 0.085, 4);
+  noStroke();
+  fill(255, 235);
+  textAlign(CENTER, CENTER);
+  textStyle(BOLD);
+  textSize(h * 0.05);
+  text(mot, 0, 0);
+  rectMode(CORNER);
+  pop();
+
+  // bandeau titre
+  const bh = h * (0.085 + 0.035 * I);
+  const by = h * 0.78 - bh * 0.4;
+  fill(190, 12, 28);
+  rect(0, by, w, bh);
+  fill(20, 8, 10);
+  rect(0, by, w * 0.14, bh);
+  fill(255);
+  textAlign(CENTER, CENTER);
+  textStyle(BOLD);
+  textSize(bh * 0.4);
+  text('URGENT', w * 0.07, by + bh / 2);
+  textAlign(LEFT, CENTER);
+  textSize(bh * (0.42 + 0.06 * I));
+  text(it.titre, w * 0.16, by + bh / 2);
+
+  // ticker
+  const th = h * 0.05;
+  const ty = by + bh;
+  fill(15, 8, 10, 235);
+  rect(0, ty, w, th);
+  if (!it.ticker) {
+    const tier = Math.min(2, Math.floor(I * 2.999));
+    const toutes = TITRES.slice(0, tier + 1).flat();
+    it.ticker = shuffle(toutes.slice()).slice(0, 6).join('   +++   ') + '   +++   ';
+  }
+  fill(255, 230);
+  textStyle(NORMAL);
+  textSize(th * 0.5);
+  textAlign(LEFT, CENTER);
+  const vitesse = lerp(70, 240, I);
+  const largeur = textWidth(it.ticker);
+  const dec = ((millis() - it.debut) / 1000 * vitesse) % largeur;
+  text(it.ticker, -dec, ty + th / 2);
+  text(it.ticker, -dec + largeur, ty + th / 2);
+}
+
+function coucheDouce(w, h) {
+  // aucun bandeau: le contraste fait le travail. Une vignette chaude seulement.
+  const g = drawingContext.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, h * 0.9);
+  g.addColorStop(0, 'rgba(255,240,210,0)');
+  g.addColorStop(1, 'rgba(255,190,140,0.35)');
+  drawingContext.fillStyle = g;
+  drawingContext.fillRect(0, 0, w, h);
+}
+
+// ---------- cadre, rebord, aide ----------
+
+function dessinerCadre(L) {
+  noStroke();
+  fill(238, 234, 226);
+  const x0 = L.marge, y0 = L.marge, x1 = width - L.marge, y1 = L.py + L.ph + L.ep;
+  rect(x0, y0, x1 - x0, L.ep);                       // haut
+  rect(x0, y0, L.ep, y1 - y0);                       // gauche
+  rect(x1 - L.ep, y0, L.ep, y1 - y0);                // droite
+  rect(x0, y1 - L.ep, x1 - x0, L.ep);                // bas
+  rect(width / 2 - L.montant / 2, y0, L.montant, y1 - y0); // montant central
+  // filets d'ombre à l'intérieur de la vitre
+  stroke(0, 70);
+  strokeWeight(1.5);
+  noFill();
+  rect(L.px, L.py, L.pw, L.ph);
+  line(width / 2 - L.montant / 2, L.py, width / 2 - L.montant / 2, L.py + L.ph);
+  line(width / 2 + L.montant / 2, L.py, width / 2 + L.montant / 2, L.py + L.ph);
+  noStroke();
+}
+
+function dessinerRebord(L, maintenant) {
+  const y = L.py + L.ph + L.ep;
+  const h = height - L.marge - y + L.marge * 0.5;
+  noStroke();
+  fill(222, 217, 207);
+  rect(L.marge * 0.4, y, width - L.marge * 0.8, h);
+  fill(0, 45);
+  rect(L.marge * 0.4, y + h - 3, width - L.marge * 0.8, 3);
+
+  const taille = Math.min(18, h * 0.32);
+  fill(90, 85, 78);
+  textSize(taille);
+  textStyle(NORMAL);
+  textAlign(RIGHT, CENTER);
+  text('temps passé devant la fenêtre   ' + formaterTemps(tempsTotal), width - L.marge - L.ep, y + h / 2);
+
+  // consigne discrète au début
+  const age = (maintenant - debutPage) / 1000;
+  if (age < 25) {
+    fill(90, 85, 78, 255 * constrain(1 - (age - 18) / 7, 0, 1));
+    textAlign(LEFT, CENTER);
+    text('molette ou \u2191 \u2193: approcher     glisser ou \u2190 \u2192: balayer     a: aide', L.marge + L.ep, y + h / 2);
+  }
+}
+
+function formaterTemps(s) {
+  const m = Math.floor(s / 60), r = Math.floor(s % 60);
+  return nf(m, 2) + ':' + nf(r, 2);
+}
+
+function dessinerAide() {
+  const lignes = [
+    'Tout va bien?!   ' + VERSION.numero + (buildInfo ? '   build ' + buildInfo : '')
+  ].concat(VERSION.modifs.map(m => '+ ' + m)).concat([
+    '',
+    'molette ou \u2191 \u2193   approcher (ouvrir les stores)',
+    'glisser vite, \u2190 \u2192, espace   nouvelle suivante',
+    'f plein écran   r recommencer   a fermer l\'aide',
+    '',
+    'intensité ' + nf(intensite, 1, 2) + '   balayages ' + nbBalayages + '   depuis la douceur ' + depuisPositif
+  ]);
+  const tailleTexte = 14, pad = 16, lh = 22;
+  textSize(tailleTexte);
+  textStyle(NORMAL);
+  let larg = 0;
+  lignes.forEach(l => { larg = Math.max(larg, textWidth(l)); });
+  fill(0, 215);
+  noStroke();
+  rect(20, 20, larg + pad * 2, lignes.length * lh + pad * 2, 6);
+  fill(255);
+  textAlign(LEFT, TOP);
+  lignes.forEach((l, i) => text(l, 20 + pad, 20 + pad + i * lh));
+}
