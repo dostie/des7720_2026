@@ -12,11 +12,11 @@
 //   positif = tirage au hasard après quelques nouvelles, jamais deux de suite (récompense variable)
 
 const VERSION = {
-  numero: 'v3',
+  numero: 'v4',
   modifs: [
-    'DOPAMINE sur deux rangées (DOPA / MINE), plus grand sur l\'explosion',
-    'TOUT VA BIEN ?! remplace SUPER FLASH! sur l\'autocollant rose; le bandeau disparaît',
-    'v2: titre DOPAMINE; v1: plus de montant, lattes qui filtrent l\'image, titre pop-art'
+    'caméra: la distance du visage ouvre les stores (s\'approcher ouvre, reculer ferme, personne = fermé)',
+    'balayage de la main devant la caméra; la souris, la molette et les flèches restent en secours',
+    'touches c (calibrer la distance), k (autre caméra), v (aperçu)'
   ]
 };
 
@@ -53,6 +53,21 @@ const REGLAGES = {
     gainRapide: 0.04          // montée même si elle a passé vite: l'algorithme ne se calme jamais
   },
 
+  camera: {
+    visage: {
+      loin: 0.14,             // largeur du visage / largeur de l'image: à cette valeur, stores fermés
+      pres: 0.34,             // à cette valeur, stores ouverts (touche c pour calibrer sur la position actuelle)
+      lissage: 0.25,          // 0 = très lissé, 1 = brut
+      perdu: 1200             // ms sans visage: les stores se referment
+    },
+    main: {
+      distance: 0.3,          // part de la largeur de l'image à traverser avec la main
+      duree: 600,             // ms maximum pour la traverser
+      verrou: 900             // ms entre deux balayages de la main
+    },
+    manuelle: 2000            // ms pendant lesquelles molette et flèches l'emportent sur la caméra
+  },
+
   cadre: { marge: 0.03, epaisseur: 0.03, rebord: 0.075 } // parts de la plus petite dimension
 };
 
@@ -78,6 +93,14 @@ let buildInfo = '';
 let debutPage = 0;
 let dernierTemps = 0;
 
+// caméra
+let video = null, flux = null, cameras = [], cameraId = null;
+let erreurCamera = '', demarrage = false, dernierTempsVideo = -1;
+let visage = { largeur: 0, vu: -9999 };
+let geste = { hist: [], dernier: -9999 };
+let derniereManuelle = -9999;
+let apercu = false;
+
 // ---------- p5 ----------
 
 function setup() {
@@ -86,6 +109,7 @@ function setup() {
   debutPage = millis();
   dernierTemps = millis();
   chargerManifeste();
+  demarrerCamera(lirePreference());
   fetch('sketch.js', { method: 'HEAD' }).then(r => {
     const d = r.headers.get('last-modified');
     if (d) buildInfo = new Date(d).toLocaleString('fr-CA');
@@ -103,6 +127,8 @@ function draw() {
   dernierTemps = maintenant;
   background(38, 35, 32);
 
+  lireCamera(maintenant);
+  appliquerCamera(maintenant);
   const L = mesures();
   majLattes(L, dt);
   const ouverture = ouvertureMoyenne();
@@ -124,18 +150,21 @@ function draw() {
 
   dessinerCadre(L);
   dessinerRebord(L, maintenant);
+  if (apercu) dessinerApercu();
   if (aide) dessinerAide();
 }
 
 // ---------- entrées ----------
 
 function mouseWheel(e) {
+  derniereManuelle = millis();
   ouvertureCible = constrain(ouvertureCible - e.delta * REGLAGES.sensibiliteMolette, 0, 1);
   return false;
 }
 
 function keyPressed() {
   const fleche = [UP_ARROW, DOWN_ARROW, LEFT_ARROW, RIGHT_ARROW].includes(keyCode) || key === ' ';
+  if (keyCode === UP_ARROW || keyCode === DOWN_ARROW) derniereManuelle = millis();
   if (keyCode === UP_ARROW) ouvertureCible = constrain(ouvertureCible + REGLAGES.pasOuverture, 0, 1);
   if (keyCode === DOWN_ARROW) ouvertureCible = constrain(ouvertureCible - REGLAGES.pasOuverture, 0, 1);
   if (keyCode === RIGHT_ARROW || key === ' ' || key === 'n' || key === 'N') balayer(1);
@@ -143,6 +172,9 @@ function keyPressed() {
   if (key === 'a' || key === 'A') aide = !aide;
   if (key === 'f' || key === 'F') fullscreen(!fullscreen());
   if (key === 'r' || key === 'R') recommencer();
+  if (key === 'c' || key === 'C') calibrer();
+  if (key === 'k' || key === 'K') cameraSuivante();
+  if (key === 'v' || key === 'V') apercu = !apercu;
   if (fleche) return false;   // ne bloque pas les raccourcis du navigateur (Cmd+R, etc.)
 }
 
@@ -642,7 +674,7 @@ function dessinerRebord(L, maintenant) {
   if (age < 25) {
     fill(90, 85, 78, 255 * constrain(1 - (age - 18) / 7, 0, 1));
     textAlign(LEFT, CENTER);
-    text('molette ou \u2191 \u2193: approcher     glisser ou \u2190 \u2192: balayer     a: aide', L.marge + L.ep, y + h / 2);
+    text('approche-toi: ouvrir     balaie de la main: suivante     a: aide', L.marge + L.ep, y + h / 2);
   }
 }
 
@@ -656,10 +688,11 @@ function dessinerAide() {
     'Tout va bien?!   ' + VERSION.numero + (buildInfo ? '   build ' + buildInfo : '')
   ].concat(VERSION.modifs.map(m => '+ ' + m)).concat([
     '',
-    'molette ou \u2191 \u2193   approcher (ouvrir les stores)',
-    'glisser vite, \u2190 \u2192, espace   nouvelle suivante',
-    'f plein écran   r recommencer   a fermer l\'aide',
+    's\'approcher de la caméra (ou molette, \u2191 \u2193)   ouvrir les stores',
+    'balayer de la main (ou glisser, \u2190 \u2192, espace)   nouvelle suivante',
+    'c calibrer la distance   k autre caméra   v aperçu   f plein écran   r recommencer   a fermer',
     '',
+    etatCamera(),
     'intensité ' + nf(intensite, 1, 2) + '   balayages ' + nbBalayages + '   depuis la douceur ' + depuisPositif
   ]);
   const tailleTexte = 14, pad = 16, lh = 22;
@@ -673,4 +706,146 @@ function dessinerAide() {
   fill(255);
   textAlign(LEFT, TOP);
   lignes.forEach((l, i) => text(l, 20 + pad, 20 + pad + i * lh));
+}
+
+// ---------- caméra ----------
+
+const lirePreference = () => { try { return localStorage.getItem('dopamine.camera'); } catch (e) { return null; } };
+const sauverPreference = id => { try { localStorage.setItem('dopamine.camera', id); } catch (e) { /* stockage indisponible: tant pis */ } };
+
+async function demarrerCamera(id) {
+  demarrage = true;
+  arreterCamera();
+  try {
+    const contraintes = { width: { ideal: 640 }, height: { ideal: 480 } };
+    if (id) contraintes.deviceId = { ideal: id };
+    else contraintes.facingMode = 'user';
+    flux = await navigator.mediaDevices.getUserMedia({ video: contraintes, audio: false });
+    const v = document.createElement('video');
+    v.srcObject = flux;
+    v.muted = true;
+    v.playsInline = true;
+    await v.play();
+    video = v;
+    erreurCamera = '';
+    const piste = flux.getVideoTracks()[0];
+    cameraId = piste && piste.getSettings ? piste.getSettings().deviceId : id;
+    if (cameraId) sauverPreference(cameraId);
+    await listerCameras();
+  } catch (e) {
+    erreurCamera = String(e && e.message ? e.message : e);
+    video = null;
+  }
+  demarrage = false;
+}
+
+function arreterCamera() {
+  if (flux) flux.getTracks().forEach(t => t.stop());
+  flux = null;
+  video = null;
+  visage.vu = -9999;
+  geste.hist = [];
+}
+
+async function listerCameras() {
+  try {
+    const liste = await navigator.mediaDevices.enumerateDevices();
+    cameras = liste.filter(d => d.kind === 'videoinput').map((d, i) => ({ id: d.deviceId, nom: d.label || ('Caméra ' + (i + 1)) }));
+  } catch (e) { cameras = []; }
+}
+
+function cameraSuivante() {
+  if (!video) { demarrerCamera(lirePreference()); return; }
+  if (cameras.length < 2) return;
+  const i = cameras.findIndex(c => c.id === cameraId);
+  demarrerCamera(cameras[(i + 1) % cameras.length].id);
+}
+
+// À chaque nouvelle image de la caméra: la largeur du visage (distance) et la main (balayage).
+function lireCamera(maintenant) {
+  if (!video || video.readyState < 2 || video.currentTime === dernierTempsVideo) return;
+  dernierTempsVideo = video.currentTime;
+  const ts = performance.now();
+  const C = REGLAGES.camera;
+
+  if (window.detecteurVisage) {
+    try {
+      const r = window.detecteurVisage.detectForVideo(video, ts);
+      if (r.faceLandmarks && r.faceLandmarks.length) {
+        const lm = r.faceLandmarks[0];
+        const w = Math.abs(lm[454].x - lm[234].x);   // d'une joue à l'autre
+        const recent = maintenant - visage.vu < 1500;
+        visage.largeur = recent ? visage.largeur + (w - visage.largeur) * C.visage.lissage : w;
+        visage.vu = maintenant;
+      }
+    } catch (e) { /* image perdue: on garde la dernière mesure */ }
+  }
+
+  if (window.detecteurMain) {
+    try {
+      const r = window.detecteurMain.detectForVideo(video, ts);
+      if (r.landmarks && r.landmarks.length) {
+        const p = r.landmarks[0][9];                // base du majeur: représente la main
+        geste.hist.push({ t: maintenant, x: 1 - p.x, y: p.y });   // x en miroir, comme à l'écran
+        while (geste.hist.length && maintenant - geste.hist[0].t > C.main.duree) geste.hist.shift();
+        const a = geste.hist[0], b = geste.hist[geste.hist.length - 1];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        if (geste.hist.length > 3 && Math.abs(dx) > C.main.distance && Math.abs(dx) > Math.abs(dy) * 1.6 &&
+            maintenant - geste.dernier > C.main.verrou) {
+          balayer(dx < 0 ? 1 : -1);
+          geste.dernier = maintenant;
+          geste.hist = [];
+        }
+      } else {
+        geste.hist = [];
+      }
+    } catch (e) { /* image perdue */ }
+  }
+}
+
+// La distance du visage fixe l'ouverture. Molette et flèches l'emportent un moment. Personne: stores fermés.
+function appliquerCamera(maintenant) {
+  if (!video) return;
+  if (maintenant - derniereManuelle < REGLAGES.camera.manuelle) return;
+  const V = REGLAGES.camera.visage;
+  if (maintenant - visage.vu < V.perdu) {
+    const t = constrain((visage.largeur - V.loin) / (V.pres - V.loin), 0, 1);
+    ouvertureCible = 0.95 * t * t * (3 - 2 * t);
+  } else {
+    ouvertureCible = 0;
+  }
+}
+
+// Touche c: la position actuelle devient "stores ouverts"; "fermés" est placé à un peu moins de la moitié.
+function calibrer() {
+  if (millis() - visage.vu > REGLAGES.camera.visage.perdu) return;
+  REGLAGES.camera.visage.pres = visage.largeur;
+  REGLAGES.camera.visage.loin = visage.largeur * 0.45;
+}
+
+function etatCamera() {
+  const V = REGLAGES.camera.visage;
+  if (erreurCamera) return 'caméra: indisponible (' + erreurCamera + '), la souris et la molette suffisent';
+  if (demarrage || !video) return 'caméra: démarrage...';
+  if (window.erreurDetecteur) return 'détecteur: ' + window.erreurDetecteur;
+  if (!window.detecteurVisage) return 'détecteur: chargement...';
+  const vu = millis() - visage.vu < V.perdu;
+  return 'caméra ' + (cameras.length ? (cameras.findIndex(c => c.id === cameraId) + 1) + '/' + cameras.length : '') +
+         '   visage ' + (vu ? nf(visage.largeur, 1, 3) : 'non vu') + '   loin ' + nf(V.loin, 1, 3) + '   près ' + nf(V.pres, 1, 3);
+}
+
+function dessinerApercu() {
+  if (!video || video.readyState < 2) return;
+  const w = 220, h = w * video.videoHeight / video.videoWidth;
+  const ctx = drawingContext;
+  ctx.save();
+  ctx.translate(width - 20, 20);
+  ctx.scale(-1, 1);                 // miroir
+  ctx.globalAlpha = 0.9;
+  ctx.drawImage(video, 0, 0, w, h);
+  ctx.restore();
+  noFill(); stroke(255, 120); strokeWeight(1);
+  rect(width - 20 - w, 20, w, h);
+  noStroke(); fill(255); textSize(12); textAlign(LEFT, TOP);
+  text(etatCamera(), width - 20 - w, 20 + h + 6, w, 40);
 }

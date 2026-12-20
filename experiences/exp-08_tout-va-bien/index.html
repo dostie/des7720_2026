@@ -9,6 +9,44 @@
     canvas { display: block; }
   </style>
   <script src="../../libs/p5.min.js"></script>
+
+  <!-- Détection du visage (distance) et de la main (balayage): MediaPipe Tasks Vision 1.3.0, copié localement dans ../../libs/mediapipe/ -->
+  <script type="module">
+    import { FilesetResolver, HandLandmarker, FaceLandmarker } from '../../libs/mediapipe/vision_bundle.mjs';
+
+    // Modèle local d'abord (versionné dans libs/mediapipe/), sinon repli sur le serveur de Google.
+    const GOOGLE = 'https://storage.googleapis.com/mediapipe-models/';
+    const MODELES = {
+      main: ['../../libs/mediapipe/hand_landmarker.task', GOOGLE + 'hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'],
+      visage: ['../../libs/mediapipe/face_landmarker.task', GOOGLE + 'face_landmarker/face_landmarker/float16/1/face_landmarker.task']
+    };
+
+    async function creer(fileset, Classe, modeles, options) {
+      for (const delegate of ['GPU', 'CPU']) {
+        for (const modele of modeles) {
+          try {
+            return await Classe.createFromOptions(fileset, { baseOptions: { modelAssetPath: modele, delegate }, runningMode: 'VIDEO', ...options });
+          } catch (e) {
+            console.warn('Essai échoué:', modele, delegate, e);
+          }
+        }
+      }
+      return null;
+    }
+
+    async function init() {
+      try {
+        const fileset = await FilesetResolver.forVisionTasks('../../libs/mediapipe/wasm');
+        window.detecteurVisage = await creer(fileset, FaceLandmarker, MODELES.visage, { numFaces: 1 });
+        window.detecteurMain = await creer(fileset, HandLandmarker, MODELES.main, { numHands: 1 });
+        console.log('Détecteurs prêts:', !!window.detecteurVisage, !!window.detecteurMain);
+        if (!window.detecteurVisage) window.erreurDetecteur = 'modèle du visage introuvable';
+      } catch (e) {
+        window.erreurDetecteur = String(e);
+      }
+    }
+    init();
+  </script>
   <script src="sketch.js"></script>
 </head>
 <body></body>

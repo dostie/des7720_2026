@@ -5,14 +5,15 @@ Reprise de Store, avec une autre entrée: l'approche au lieu du balayage. Une fe
 
 Le propos: reproduire en grand format la mécanique des algorithmes de réseaux sociaux, qui carburent au sensationnalisme et à la colère (vrais ou faux), avec la récompense variable pour faire rester. Pendant ce temps, on regarde moins ce qui nous entoure.
 
-## Mécanisme (v0, sans caméra)
-- **Approche**: molette ou flèches haut/bas, en attendant la distance du visage par caméra (v1). Elle fixe l'ouverture cible des stores.
+## Mécanisme
+- **Approche**: la caméra mesure la largeur du visage (d'une joue à l'autre, en part de la largeur de l'image). S'approcher ouvre les stores, reculer les ferme, personne devant la fenêtre = fermés. Réglages `camera.visage` (`loin`, `pres`). La touche `c` calibre sur la position actuelle. La molette et les flèches haut/bas restent en secours et l'emportent 2 s sur la caméra.
 - **Stores**: des lattes à ressort reliées entre elles (comme dans Store). Fermées, elles portent le titre.
-- **Balayage**: glisser vite à l'horizontale, ou flèches gauche/droite, ou espace. La nouvelle glisse hors du cadre, la suivante entre.
+- **Balayage**: balayer la main à l'horizontale devant la caméra (la base du majeur doit traverser 30 % de l'image en moins de 0,6 s), ou glisser vite à la souris, ou flèches gauche/droite, ou espace. La nouvelle glisse hors du cadre, la suivante entre.
 - **Intensité** (0 à 1): ce que l'algorithme croit que la personne veut. Elle monte à chaque balayage, plus vite si la personne est restée plus de 3 s sur la nouvelle, et ne redescend pas. Elle gouverne la teinte rouge, la taille du bandeau, la vitesse du ticker, le niveau des titres, la secousse de l'image, et à partir de 0,65 le VRAI? / FAUX? change tout seul.
 - **Récompense variable**: après au moins 2 nouvelles, à chaque balayage une chance sur 5 environ qu'une image douce arrive; garantie au bout de 9. Jamais deux de suite. L'intensité ne redescend pas après (`retombee: 0`), c'est un réglage à essayer.
 - **Compteur**: tourne tant que les stores sont assez ouverts (`seuilRegard`).
-- Tous les réglages sont dans `REGLAGES`, en haut de `sketch.js`. Touches: `a` aide (version, build, intensité), `f` plein écran, `r` recommencer.
+- Tous les réglages sont dans `REGLAGES`, en haut de `sketch.js`. Touches: `a` aide (version, build, intensité, état de la caméra), `c` calibrer la distance, `k` autre caméra, `v` aperçu de la caméra, `f` plein écran, `r` recommencer.
+- **Vie privée**: l'image de la caméra n'est ni enregistrée ni envoyée; elle sert seulement à mesurer le visage et la main.
 
 ## Vidéos
 Tant que `medias.json` est vide, le sketch génère des images de remplacement (rouge pour les nouvelles, pastel pour les images douces). Pour de vrais clips:
@@ -31,8 +32,8 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 | v1 | Plus de montant ni de cordon au centre; lattes fermées qui laissent filtrer l'image (`plafond` 0,9); titre pop-art années 80 | | |
 | v2 | Titre DOPAMINE sur l'explosion pop-art, TOUT VA BIEN ?! en bandeau dessous (`titre`, `sousTitre`) | | |
 | v3 | DOPAMINE sur deux rangées; TOUT VA BIEN ?! remplace SUPER FLASH! sur l'autocollant, plus de bandeau | | |
+| v4 | Caméra: distance du visage ouvre les stores, balayage de la main, calibrage (c), choix de caméra (k), aperçu (v) | | |
 
 ## Suite prévue
-- Distance du visage par caméra (MediaPipe, déjà dans `libs/mediapipe/`) pour ouvrir les stores, et balayage de la main.
+- Réaction du visage (surprise, froncement) pour nourrir l'intensité, avec les blendshapes du détecteur de visage.
 - Vrais clips, son (ambiance d'alerte qui monte, soupir de soulagement pour l'image douce).
-- Question ouverte: l'intensité devrait-elle aussi réagir à la réaction du visage (surprise, froncement)?
