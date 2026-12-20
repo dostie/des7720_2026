@@ -12,17 +12,17 @@
 //   positif = tirage au hasard après quelques nouvelles, jamais deux de suite (récompense variable)
 
 const VERSION = {
-  numero: 'v2',
+  numero: 'v3',
   modifs: [
-    'le titre devient DOPAMINE, avec TOUT VA BIEN ?! en bandeau dessous (réglages titre et sousTitre)',
-    'l\'explosion s\'élargit pour contenir le mot, les autocollants suivent',
-    'v1: plus de montant ni de cordon; lattes fermées qui filtrent l\'image; titre pop-art années 80'
+    'DOPAMINE sur deux rangées (DOPA / MINE), plus grand sur l\'explosion',
+    'TOUT VA BIEN ?! remplace SUPER FLASH! sur l\'autocollant rose; le bandeau disparaît',
+    'v2: titre DOPAMINE; v1: plus de montant, lattes qui filtrent l\'image, titre pop-art'
   ]
 };
 
 const REGLAGES = {
-  titre: 'DOPAMINE',          // grand mot sur l'explosion pop-art
-  sousTitre: 'TOUT VA BIEN ?!', // bandeau sous le grand mot
+  titre: ['DOPA', 'MINE'],    // grand mot sur l'explosion pop-art, une rangée par élément
+  autocollant: 'TOUT VA\nBIEN ?!', // texte de l'autocollant rose
   manifeste: 'medias.json',   // listes de noms de fichiers: nouvelles dans assets/nouvelles/, positifs dans assets/positif/
   hauteurLatte: 58,           // px: hauteur cible d'une latte (leur nombre s'ajuste)
   raideur: 70,                // ressort: plus grand = plus vif
@@ -390,41 +390,27 @@ function dessinerTitre(L, ouverture) {
   ctx.restore();
   pop();
 
-  // le grand mot
-  motPop(REGLAGES.titre, -R * 0.14, R * 0.7, R * 1.55 * sx);
+  // le grand mot, sur deux rangées
+  const rangs = REGLAGES.titre;
+  const pas2 = R * 0.56;
+  rangs.forEach((mot, k) => {
+    motPop(mot, (k - (rangs.length - 1) / 2) * pas2 - R * 0.03, R * 0.7, R * 1.3 * sx);
+  });
 
-  // bandeau TOUT VA BIEN ?!
+  // autocollant rose
   push();
-  translate(0, R * 0.42);
-  rotate(-0.05 + 0.015 * Math.sin(t * 3.1));
-  rectMode(CENTER);
-  const bl = R * 1.35 * sx, bh = R * 0.27;
-  noStroke(); fill(255, 0, 140);
-  rect(R * 0.03, R * 0.03, bl, bh);
-  fill(0); stroke(255); strokeWeight(R * 0.015);
-  rect(0, 0, bl, bh);
-  textFont('Impact'); textStyle(NORMAL); textAlign(CENTER, CENTER);
-  textSize(R * 0.17);
-  if (textWidth(REGLAGES.sousTitre) > bl * 0.9) textSize(R * 0.17 * bl * 0.9 / textWidth(REGLAGES.sousTitre));
-  noStroke(); fill(255, 226, 0);
-  text(REGLAGES.sousTitre, 0, R * 0.01);
-  rectMode(CORNER);
-  pop();
-
-  // autocollant SUPER FLASH
-  push();
-  translate(-R * 0.8 * sx, -R * 0.62);
+  translate(-R * 0.84 * sx, -R * 0.6);
   rotate(-0.28 + 0.05 * Math.sin(t * 5));
   fill(255, 0, 140); stroke(0); strokeWeight(R * 0.02);
-  polygone(etoile(11, R * 0.3, R * 0.22, 0, 0.04));
+  polygone(etoile(12, R * 0.4, R * 0.3, 0, 0.04));
   textFont('Impact'); textStyle(NORMAL); textAlign(CENTER, CENTER);
-  textSize(R * 0.115); stroke(0); strokeWeight(R * 0.03); fill(255);
-  text('SUPER\nFLASH!', 0, 0);
+  textSize(R * 0.13); textLeading(R * 0.14); stroke(0); strokeWeight(R * 0.035); fill(255);
+  text(REGLAGES.autocollant, 0, 0);
   pop();
 
   // autocollant NOUVEAU!
   push();
-  translate(R * 0.82 * sx, R * 0.6);
+  translate(R * 0.82 * sx, R * 0.62);
   rotate(0.22 - 0.05 * Math.sin(t * 5));
   fill(0, 200, 240); stroke(0); strokeWeight(R * 0.02);
   polygone(etoile(9, R * 0.3, R * 0.23, 0.2, 0.04));

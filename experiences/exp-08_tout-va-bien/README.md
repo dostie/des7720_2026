@@ -30,6 +30,7 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 | v0 | Cadre, stores à ressort, nouvelles de remplacement, intensité, récompense variable, compteur | | |
 | v1 | Plus de montant ni de cordon au centre; lattes fermées qui laissent filtrer l'image (`plafond` 0,9); titre pop-art années 80 | | |
 | v2 | Titre DOPAMINE sur l'explosion pop-art, TOUT VA BIEN ?! en bandeau dessous (`titre`, `sousTitre`) | | |
+| v3 | DOPAMINE sur deux rangées; TOUT VA BIEN ?! remplace SUPER FLASH! sur l'autocollant, plus de bandeau | | |
 
 ## Suite prévue
 - Distance du visage par caméra (MediaPipe, déjà dans `libs/mediapipe/`) pour ouvrir les stores, et balayage de la main.
