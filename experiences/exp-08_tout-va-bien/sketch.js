@@ -12,11 +12,11 @@
 //   positif = tirage au hasard après quelques nouvelles, jamais deux de suite (récompense variable)
 
 const VERSION = {
-  numero: 'v0',
+  numero: 'v1',
   modifs: [
-    'cadre de fenêtre, stores à ressort qui s\'ouvrent selon l\'approche (molette ou flèches)',
-    'nouvelles et images douces qui défilent par balayage, avec images de remplacement tant qu\'il n\'y a pas de clips',
-    'intensité qui monte, bandeau URGENT, ticker, VRAI?/FAUX?, compteur de temps sur le rebord'
+    'plus de montant ni de cordon au centre de la fenêtre',
+    'les lattes fermées laissent filtrer une fente d\'image (plafond 0,9)',
+    'titre pop-art années 80: explosion, Impact en relief, points ben-day, autocollants'
   ]
 };
 
@@ -26,6 +26,7 @@ const REGLAGES = {
   raideur: 70,                // ressort: plus grand = plus vif
   amortissement: 10,          // ressort: plus petit = plus de rebond
   couplage: 22,               // les lattes se tirent les unes les autres (cordons d'un vrai store)
+  plafond: 0.9,               // part de la latte visible quand elle est fermée: le reste laisse filtrer l'image derrière (1 = opaque)
   seuilRegard: 0.15,          // ouverture moyenne à partir de laquelle la personne "regarde" (le compteur tourne)
   pasOuverture: 0.12,         // flèches: part d'ouverture par appui
   sensibiliteMolette: 0.0012,
@@ -50,7 +51,7 @@ const REGLAGES = {
     gainRapide: 0.04          // montée même si elle a passé vite: l'algorithme ne se calme jamais
   },
 
-  cadre: { marge: 0.03, epaisseur: 0.03, rebord: 0.075, montant: 0.012 } // parts de la plus petite dimension
+  cadre: { marge: 0.03, epaisseur: 0.03, rebord: 0.075 } // parts de la plus petite dimension
 };
 
 const TITRES = [
@@ -252,7 +253,7 @@ function mesures() {
   const px = marge + ep, py = marge + ep;
   const pw = width - 2 * px;
   const ph = height - marge - rebord - ep - py;
-  return { m, marge, ep, rebord, px, py, pw, ph, montant: m * C.montant };
+  return { m, marge, ep, rebord, px, py, pw, ph };
 }
 
 // ---------- stores ----------
@@ -284,7 +285,7 @@ function dessinerLattes(L) {
   noStroke();
   lattes.forEach((s, i) => {
     const f = Math.abs(s.a);
-    const bh = lerp(3, h * 0.985, f);
+    const bh = lerp(3, h * REGLAGES.plafond, f);
     const yc = L.py + (i + 0.5) * h;
     const teinte = lerp(150, 218, f) - (s.a < 0 ? 18 : 0);
     fill(teinte, teinte - 3, teinte - 10);
@@ -294,23 +295,128 @@ function dessinerLattes(L) {
     fill(255, 40 * f);                     // reflet sur le dessus
     rect(L.px, yc - bh / 2, L.pw, 1.5);
   });
-  // cordon central
-  stroke(120, 115, 108);
-  strokeWeight(1.5);
-  line(L.px + L.pw * 0.5, L.py, L.px + L.pw * 0.5, L.py + L.ph);
   noStroke();
 }
 
-function dessinerTitre(L, ouverture) {
-  const alpha = 255 * (1 - constrain(ouverture * 5, 0, 1));
-  if (alpha < 2) return;
-  fill(70, 66, 60, alpha);
-  noStroke();
-  textAlign(CENTER, CENTER);
-  textStyle(BOLD);
-  textSize(L.ph * 0.09);
-  text('Tout va bien?!', L.px + L.pw / 2, L.py + L.ph / 2);
+// Titre pop-art, façon affiche de liquidation des années 80. Il s'efface quand les stores s'ouvrent.
+function etoile(n, R, r, rot, jitter) {
+  const pts = [];
+  for (let i = 0; i < 2 * n; i++) {
+    const rr = i % 2 === 0 ? R * (1 + jitter * Math.sin(i * 12.9898)) : r;
+    const ang = rot + (i * Math.PI) / n;
+    pts.push([Math.cos(ang) * rr, Math.sin(ang) * rr]);
+  }
+  return pts;
+}
+
+function polygone(pts, dx, dy) {
+  beginShape();
+  pts.forEach(p => vertex(p[0] + (dx || 0), p[1] + (dy || 0)));
+  endShape(CLOSE);
+}
+
+// mot en relief: ombre magenta, extrusion bleue, contour noir, face blanche
+function motPop(txt, y, taille, largeurMax) {
+  textFont('Impact');
   textStyle(NORMAL);
+  textSize(taille);
+  const w = textWidth(txt);
+  if (w > largeurMax) taille *= largeurMax / w;
+  textSize(taille);
+  textAlign(CENTER, CENTER);
+  push();
+  translate(0, y);
+  shearX(-0.2);
+  strokeJoin(ROUND);
+  const d = taille * 0.012;
+  stroke(255, 0, 140); strokeWeight(taille * 0.06); fill(255, 0, 140);
+  text(txt, taille * 0.2, taille * 0.2);
+  for (let k = 14; k >= 1; k--) {
+    stroke(0, 60, 170); fill(0, 60, 170);
+    text(txt, k * d, k * d);
+  }
+  stroke(0); strokeWeight(taille * 0.16); fill(0);
+  text(txt, 0, 0);
+  noStroke(); fill(255);
+  text(txt, 0, 0);
+  pop();
+  textFont('Helvetica Neue');
+}
+
+function dessinerTitre(L, ouverture) {
+  const a = 1 - constrain(ouverture * 4, 0, 1);
+  if (a < 0.01) return;
+  const t = millis() / 1000;
+  const ctx = drawingContext;
+  ctx.globalAlpha = a;
+  const R = Math.min(L.pw * 0.4, L.ph * 0.47) * (1 + 0.025 * Math.sin(t * 7));
+
+  push();
+  translate(L.px + L.pw / 2, L.py + L.ph / 2);
+  rotate(-0.06 + 0.02 * Math.sin(t * 2.3));
+
+  // explosion jaune, avec son ombre noire décalée
+  const grande = etoile(18, R, R * 0.78, 0, 0.07);
+  fill(0); noStroke();
+  polygone(grande, R * 0.05, R * 0.06);
+  const clignote = Math.floor(t * 4) % 2 === 0;
+  fill(clignote ? color(255, 226, 0) : color(255, 196, 0));
+  stroke(0); strokeWeight(R * 0.04); strokeJoin(ROUND);
+  polygone(grande);
+
+  // explosion rouge, avec points ben-day plus gros vers le bas
+  const petite = etoile(14, R * 0.84, R * 0.62, 0.12, 0.05);
+  fill(232, 0, 52); stroke(0); strokeWeight(R * 0.025);
+  polygone(petite);
+  ctx.save();
+  ctx.beginPath();
+  petite.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+  ctx.closePath();
+  ctx.clip();
+  noStroke(); fill(160, 0, 40);
+  const pas = R * 0.075;
+  for (let gy = -R; gy < R; gy += pas) {
+    for (let gx = -R; gx < R; gx += pas) {
+      const x = gx + (Math.round(gy / pas) % 2 ? pas / 2 : 0);
+      circle(x, gy, pas * constrain(map(gy, -R * 0.6, R * 0.8, 0.1, 0.8), 0.1, 0.8));
+    }
+  }
+  ctx.restore();
+
+  motPop('TOUT VA', -R * 0.26, R * 0.55, R * 1.35);
+  motPop('BIEN ?!', R * 0.28, R * 0.8, R * 1.4);
+
+  // autocollant SUPER FLASH
+  push();
+  translate(-R * 0.8, -R * 0.62);
+  rotate(-0.28 + 0.05 * Math.sin(t * 5));
+  fill(255, 0, 140); stroke(0); strokeWeight(R * 0.02);
+  polygone(etoile(11, R * 0.3, R * 0.22, 0, 0.04));
+  textFont('Impact'); textStyle(NORMAL); textAlign(CENTER, CENTER);
+  textSize(R * 0.115); stroke(0); strokeWeight(R * 0.03); fill(255);
+  text('SUPER\nFLASH!', 0, 0);
+  pop();
+
+  // autocollant NOUVEAU!
+  push();
+  translate(R * 0.82, R * 0.6);
+  rotate(0.22 - 0.05 * Math.sin(t * 5));
+  fill(0, 200, 240); stroke(0); strokeWeight(R * 0.02);
+  polygone(etoile(9, R * 0.3, R * 0.23, 0.2, 0.04));
+  textFont('Impact'); textStyle(NORMAL); textAlign(CENTER, CENTER);
+  textSize(R * 0.09); noStroke(); fill(0);
+  text('NOUVEAU!', 0, 0);
+  pop();
+
+  // petits caractères
+  textFont('Helvetica Neue'); textStyle(BOLD); textSize(R * 0.075);
+  textAlign(CENTER, CENTER); stroke(255); strokeWeight(R * 0.035); strokeJoin(ROUND); fill(0);
+  text('*aucune garantie', 0, R * 0.97);
+  noStroke();
+  textStyle(NORMAL);
+
+  pop();
+  ctx.globalAlpha = 1;
 }
 
 // ---------- contenu derrière la vitre ----------
@@ -496,14 +602,11 @@ function dessinerCadre(L) {
   rect(x0, y0, L.ep, y1 - y0);                       // gauche
   rect(x1 - L.ep, y0, L.ep, y1 - y0);                // droite
   rect(x0, y1 - L.ep, x1 - x0, L.ep);                // bas
-  rect(width / 2 - L.montant / 2, y0, L.montant, y1 - y0); // montant central
   // filets d'ombre à l'intérieur de la vitre
   stroke(0, 70);
   strokeWeight(1.5);
   noFill();
   rect(L.px, L.py, L.pw, L.ph);
-  line(width / 2 - L.montant / 2, L.py, width / 2 - L.montant / 2, L.py + L.ph);
-  line(width / 2 + L.montant / 2, L.py, width / 2 + L.montant / 2, L.py + L.ph);
   noStroke();
 }
 

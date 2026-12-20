@@ -28,6 +28,7 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 | Version | Changement | Effet observé | Commit |
 |---|---|---|---|
 | v0 | Cadre, stores à ressort, nouvelles de remplacement, intensité, récompense variable, compteur | | |
+| v1 | Plus de montant ni de cordon au centre; lattes fermées qui laissent filtrer l'image (`plafond` 0,9); titre pop-art années 80 | | |
 
 ## Suite prévue
 - Distance du visage par caméra (MediaPipe, déjà dans `libs/mediapipe/`) pour ouvrir les stores, et balayage de la main.
