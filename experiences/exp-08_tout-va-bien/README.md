@@ -7,6 +7,7 @@ Le propos: reproduire en grand format la mécanique des algorithmes de réseaux 
 
 ## Mécanisme
 - **Approche**: la caméra mesure la largeur du visage (d'une joue à l'autre, en part de la largeur de l'image). S'approcher ouvre les stores, reculer les ferme, personne devant la fenêtre = fermés. Réglages `camera.visage` (`loin`, `pres`). La touche `c` calibre sur la position actuelle. La molette et les flèches haut/bas restent en secours et l'emportent 2 s sur la caméra.
+- **Accroches**: tant que les stores sont fermés, l'explosion pop-art change de texte toutes les 3,2 s (`dureeAccroche`) pour faire revenir les passants: VIENS ICI!, DERNIÈRE CHANCE!, TON TEMPS EST À NOUS... Le titre DOPAMINE revient entre elles. Chaque accroche a ses couleurs, son étiquette et sa mention du bas. Tout se change dans `REGLAGES.accroches`.
 - **Stores**: des lattes à ressort reliées entre elles (comme dans Store). Fermées, elles portent le titre.
 - **Balayage**: balayer la main à l'horizontale devant la caméra (la base du majeur doit traverser 30 % de l'image en moins de 0,6 s), ou glisser vite à la souris, ou flèches gauche/droite, ou espace. La nouvelle glisse hors du cadre, la suivante entre.
 - **Intensité** (0 à 1): ce que l'algorithme croit que la personne veut. Elle monte à chaque balayage, plus vite si la personne est restée plus de 3 s sur la nouvelle, et ne redescend pas. Elle gouverne la teinte rouge, la taille du bandeau, la vitesse du ticker, le niveau des titres, la secousse de l'image, et à partir de 0,65 le VRAI? / FAUX? change tout seul.
@@ -33,6 +34,7 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 | v2 | Titre DOPAMINE sur l'explosion pop-art, TOUT VA BIEN ?! en bandeau dessous (`titre`, `sousTitre`) | | |
 | v3 | DOPAMINE sur deux rangées; TOUT VA BIEN ?! remplace SUPER FLASH! sur l'autocollant, plus de bandeau | | |
 | v4 | Caméra: distance du visage ouvre les stores, balayage de la main, calibrage (c), choix de caméra (k), aperçu (v) | | |
+| v5 | Quand personne n'est devant la fenêtre, le titre défile en accroches marketing brutales (`accroches`), avec couleurs et étiquettes qui changent | | |
 
 ## Suite prévue
 - Réaction du visage (surprise, froncement) pour nourrir l'intensité, avec les blendshapes du détecteur de visage.

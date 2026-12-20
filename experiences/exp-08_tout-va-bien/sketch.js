@@ -12,17 +12,39 @@
 //   positif = tirage au hasard après quelques nouvelles, jamais deux de suite (récompense variable)
 
 const VERSION = {
-  numero: 'v4',
+  numero: 'v5',
   modifs: [
-    'caméra: la distance du visage ouvre les stores (s\'approcher ouvre, reculer ferme, personne = fermé)',
-    'balayage de la main devant la caméra; la souris, la molette et les flèches restent en secours',
-    'touches c (calibrer la distance), k (autre caméra), v (aperçu)'
+    'quand personne n\'est devant la fenêtre, le titre se met à hurler des accroches (REGLAGES.accroches) pour faire revenir',
+    'chaque accroche change de couleurs, de mention et d\'étiquette, avec un coup de pop à chaque changement',
+    'v4: caméra (distance du visage, balayage de la main)'
   ]
 };
 
 const REGLAGES = {
-  titre: ['DOPA', 'MINE'],    // grand mot sur l'explosion pop-art, une rangée par élément
   autocollant: 'TOUT VA\nBIEN ?!', // texte de l'autocollant rose
+  dureeAccroche: 3200,        // ms: temps d'affichage de chaque accroche tant que personne n'est devant la fenêtre
+  // Les accroches défilent sur l'explosion quand les stores sont fermés. Deux rangées, `etiquette` = petit autocollant,
+  // `petit` = mention en bas. Le titre DOPAMINE revient entre les accroches.
+  accroches: [
+    { haut: 'DOPA', bas: 'MINE', etiquette: 'NOUVEAU!', petit: '*aucune garantie' },
+    { haut: 'VIENS', bas: 'ICI!', etiquette: 'GRATUIT!', petit: '*on t\'a vu partir' },
+    { haut: 'REVIENS', bas: 'MAINTENANT', etiquette: 'URGENT!', petit: '*ça ne durera pas' },
+    { haut: 'DOPA', bas: 'MINE', etiquette: 'NOUVEAU!', petit: '*aucune garantie' },
+    { haut: 'TON CERVEAU', bas: 'EN VEUT +', etiquette: '+100%', petit: '*ce n\'est pas toi qui décides' },
+    { haut: 'DERNIÈRE', bas: 'CHANCE!', etiquette: '-100%', petit: '*comme la dernière fois' },
+    { haut: 'DOPA', bas: 'MINE', etiquette: 'NOUVEAU!', petit: '*aucune garantie' },
+    { haut: 'TON TEMPS', bas: 'EST À NOUS', etiquette: 'OFFERT!', petit: '*merci pour ton attention' },
+    { haut: 'ILS SONT', bas: 'TOUS LÀ!', etiquette: 'EN DIRECT', petit: '*sauf toi' },
+    { haut: 'DOPA', bas: 'MINE', etiquette: 'NOUVEAU!', petit: '*aucune garantie' },
+    { haut: 'JUSTE UN', bas: 'DERNIER!', etiquette: 'PROMO!', petit: '*tu as dit ça hier' },
+    { haut: 'TU VAS', bas: 'ADORER ÇA', etiquette: 'GARANTI!', petit: '*ou pas' },
+    { haut: 'APPROCHE', bas: 'TOI!', etiquette: 'VITE!', petit: '*si tu pars, tu rates tout' }
+  ],
+  palettes: [                 // couleurs de l'explosion, qui changent d'une accroche à l'autre
+    { ext: [255, 226, 0], ext2: [255, 196, 0], int: [232, 0, 52], pts: [160, 0, 40] },
+    { ext: [0, 210, 245], ext2: [0, 170, 230], int: [255, 0, 140], pts: [170, 0, 90] },
+    { ext: [255, 90, 20], ext2: [255, 60, 0], int: [255, 226, 0], pts: [255, 160, 0] }
+  ],
   manifeste: 'medias.json',   // listes de noms de fichiers: nouvelles dans assets/nouvelles/, positifs dans assets/positif/
   hauteurLatte: 58,           // px: hauteur cible d'une latte (leur nombre s'ajuste)
   raideur: 70,                // ressort: plus grand = plus vif
@@ -100,6 +122,7 @@ let visage = { largeur: 0, vu: -9999 };
 let geste = { hist: [], dernier: -9999 };
 let derniereManuelle = -9999;
 let apercu = false;
+let titreDepuis = null;     // moment où le titre est redevenu visible (les accroches repartent du début)
 
 // ---------- p5 ----------
 
@@ -379,16 +402,25 @@ function motPop(txt, y, taille, largeurMax) {
 
 function dessinerTitre(L, ouverture) {
   const a = 1 - constrain(ouverture * 4, 0, 1);
-  if (a < 0.01) return;
+  if (a < 0.01) { titreDepuis = null; return; }
   const t = millis() / 1000;
   const ctx = drawingContext;
   ctx.globalAlpha = a;
-  const R = Math.min(L.pw * 0.4, L.ph * 0.47) * (1 + 0.025 * Math.sin(t * 7));
+
+  // accroche en cours: elles repartent du début à chaque fois que les stores se referment
+  if (titreDepuis === null) titreDepuis = millis();
+  const ecoule = millis() - titreDepuis;
+  const idx = Math.floor(ecoule / REGLAGES.dureeAccroche);
+  const acc = REGLAGES.accroches[idx % REGLAGES.accroches.length];
+  const pal = REGLAGES.palettes[idx % REGLAGES.palettes.length];
+  const phase = ecoule % REGLAGES.dureeAccroche;
+  const coup = Math.exp(-phase / 130);   // coup de pop à chaque changement
+  const R = Math.min(L.pw * 0.4, L.ph * 0.47) * (1 + 0.025 * Math.sin(t * 7)) * (1 + 0.16 * coup);
   const sx = constrain((L.pw * 0.48) / R, 1, 1.3);   // l'explosion s'étire à l'horizontale pour contenir le mot
 
   push();
   translate(L.px + L.pw / 2, L.py + L.ph / 2);
-  rotate(-0.06 + 0.02 * Math.sin(t * 2.3));
+  rotate(-0.06 + 0.02 * Math.sin(t * 2.3) + 0.05 * coup * (idx % 2 ? 1 : -1));
 
   push();
   scale(sx, 1);
@@ -397,20 +429,20 @@ function dessinerTitre(L, ouverture) {
   fill(0); noStroke();
   polygone(grande, R * 0.05, R * 0.06);
   const clignote = Math.floor(t * 4) % 2 === 0;
-  fill(clignote ? color(255, 226, 0) : color(255, 196, 0));
+  fill(clignote ? color(...pal.ext) : color(...pal.ext2));
   stroke(0); strokeWeight(R * 0.04); strokeJoin(ROUND);
   polygone(grande);
 
   // explosion rouge, avec points ben-day plus gros vers le bas
   const petite = etoile(14, R * 0.84, R * 0.62, 0.12, 0.05);
-  fill(232, 0, 52); stroke(0); strokeWeight(R * 0.025);
+  fill(...pal.int); stroke(0); strokeWeight(R * 0.025);
   polygone(petite);
   ctx.save();
   ctx.beginPath();
   petite.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
   ctx.closePath();
   ctx.clip();
-  noStroke(); fill(160, 0, 40);
+  noStroke(); fill(...pal.pts);
   const pas = R * 0.075;
   for (let gy = -R; gy < R; gy += pas) {
     for (let gx = -R; gx < R; gx += pas) {
@@ -423,7 +455,7 @@ function dessinerTitre(L, ouverture) {
   pop();
 
   // le grand mot, sur deux rangées
-  const rangs = REGLAGES.titre;
+  const rangs = [acc.haut, acc.bas];
   const pas2 = R * 0.56;
   rangs.forEach((mot, k) => {
     motPop(mot, (k - (rangs.length - 1) / 2) * pas2 - R * 0.03, R * 0.7, R * 1.3 * sx);
@@ -448,13 +480,13 @@ function dessinerTitre(L, ouverture) {
   polygone(etoile(9, R * 0.3, R * 0.23, 0.2, 0.04));
   textFont('Impact'); textStyle(NORMAL); textAlign(CENTER, CENTER);
   textSize(R * 0.09); noStroke(); fill(0);
-  text('NOUVEAU!', 0, 0);
+  text(acc.etiquette, 0, 0);
   pop();
 
   // petits caractères
   textFont('Helvetica Neue'); textStyle(BOLD); textSize(R * 0.075);
   textAlign(CENTER, CENTER); stroke(255); strokeWeight(R * 0.035); strokeJoin(ROUND); fill(0);
-  text('*aucune garantie', 0, R * 0.97);
+  text(acc.petit, 0, R * 0.97);
   noStroke();
   textStyle(NORMAL);
 
