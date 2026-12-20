@@ -38,7 +38,7 @@
       try {
         const fileset = await FilesetResolver.forVisionTasks('../../libs/mediapipe/wasm');
         window.detecteurVisage = await creer(fileset, FaceLandmarker, MODELES.visage, { numFaces: 1 });
-        window.detecteurMain = await creer(fileset, HandLandmarker, MODELES.main, { numHands: 1 });
+        window.detecteurMain = await creer(fileset, HandLandmarker, MODELES.main, { numHands: 1, minHandDetectionConfidence: 0.4, minHandPresenceConfidence: 0.4, minTrackingConfidence: 0.4 });
         console.log('Détecteurs prêts:', !!window.detecteurVisage, !!window.detecteurMain);
         if (!window.detecteurVisage) window.erreurDetecteur = 'modèle du visage introuvable';
       } catch (e) {
