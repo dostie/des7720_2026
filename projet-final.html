@@ -22,6 +22,15 @@ p { margin: 0 0 1rem; }
 .cta { display: inline-block; margin: 1rem 0 0; padding: .4rem 1rem; border: 1px solid var(--fg); }
 .cta:hover { border-color: var(--ac); }
 ul { margin: 0; padding-left: 2ch; }
+.takes { display: flex; flex-direction: column; gap: 2rem; width: min(calc(100vw - 3rem), 1200px); margin: 1rem 0 0; }
+.take { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem; align-items: start; }
+.take img { width: 100%; height: auto; display: block; }
+.box { border: 1px solid var(--dim); padding: 1rem 1.25rem; }
+.box h3 { font: inherit; font-weight: 700; margin: 0 0 .5rem; }
+.box p { margin: 0 0 .75rem; }
+.box summary { cursor: pointer; color: var(--dim); }
+.prompt { font-size: .85em; color: var(--dim); margin: .5rem 0 0; }
+@media (max-width: 800px) { .take { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -30,6 +39,27 @@ ul { margin: 0; padding-left: 2ch; }
 <div class="dim">DES7720, projet final, Sébastien Dostie</div>
 
 <div id="maquette"></div>
+
+<h2>Mises en situation</h2>
+<div class="dim">Images générées (Nano Banana 3, 16:9). Pour chacune, la légende puis le prompt.</div>
+<section class="takes" aria-label="Mises en situation">
+  <div class="take">
+    <img loading="lazy" src="projet/images/T1_art-center_v3.jpg" alt="Salle d&#x27;exposition">
+    <div class="box">
+      <h3>Salle d&#x27;exposition</h3>
+      <p>Un visiteur seul, vu de dos, à bonne distance d&#x27;une fenêtre pleine hauteur dont les stores laissent filtrer la vidéo. Quelques spectateurs flous au premier plan (amorces) regardent la scène et créent de la profondeur.</p>
+      <details open><summary>Prompt</summary><p class="prompt">Use the first reference image for the composition: the same dark contemporary art center gallery, the same camera angle, and above all the same distance between the lone visitor and the window, so the visitor stays small, isolated and clearly readable in the middle ground, seen from behind, lit by thin bands of saturated magenta and electric blue light. Use the second reference image for the scale and design of the installation Tout va bien ?!: a slim, full-height, floor-level window (plein pied) whose frame rests directly on the floor, no legs, no stand, 9 feet tall and about 14 feet wide, horizontal Venetian blinds partly open with high-intensity video light bleeding through. Keep the visitor to window relationship from the first image, with the same sense of vast empty space between them. New: very few other people, no dense crowd. Place two or three dark, out-of-focus silhouettes in the near foreground at the edges of the frame (amorces), seen from behind and slightly cropped, heavily blurred with a shallow depth of field, as if the camera shoots past them, all turned toward the visitor and the window. This foreground layer creates depth. Optionally one or two very faint, sharp but tiny silhouettes standing far back. Near darkness, polished concrete floor with colored reflections. Eye level, 35mm lens, wide shot, photorealistic, believable materials, no text, no logos.</p></details>
+    </div>
+  </div>
+  <div class="take">
+    <img loading="lazy" src="projet/images/T5_street-night_v3.jpg" alt="Place publique, de nuit">
+    <div class="box">
+      <h3>Place publique, de nuit</h3>
+      <p>La fenêtre pleine hauteur repose directement sur le pavé, au centre d&#x27;une place sous la pluie. Une ou deux personnes l&#x27;observent à quelques mètres, pendant que la lumière de la vidéo se reflète sur le sol mouillé.</p>
+      <details open><summary>Prompt</summary><p class="prompt">Keep the same public square at night in the rain, the same plaza, fountain, benches, trees, cafe terraces, old stone buildings, wet pavement and colored reflections as the reference image. Change the installation Tout va bien ?!: it is a full-height, floor-level window (plein pied). The slim dark frame goes all the way down and its bottom edge rests directly on the pavement, like a tall opening or doorway standing on the ground. No legs, no feet, no stand, no support structure, no base, no stilts. It is 9 feet tall and about 14 feet wide, very slim in depth, with horizontal Venetian blinds slowly closing and a high-intensity video light bleeding through, spilling colored light onto the wet ground in front of it. New: one or two people stand a few meters away from the installation, not walking, simply observing it, seen from behind or in profile, one with an umbrella. A few other pedestrians cross the square far in the background. Sodium streetlights and warm cafe light, rain streaks. Eye level, 35mm lens, wide shot, photorealistic, believable materials, no text, no logos.</p></details>
+    </div>
+  </div>
+</section>
 
 <h2>Le concept</h2>
 <p>Une fenêtre plein pied, stores fermés. En s'approchant, les lattes s'entrouvrent sur un écran de nouvelles qui ne s'arrête jamais. Un balayage fait passer à la suivante, toujours un peu plus alarmante. De temps en temps, au hasard, une image douce arrive (un bébé, un champ de fleurs). Un compteur discret sur le rebord additionne le temps passé devant la fenêtre.</p>
