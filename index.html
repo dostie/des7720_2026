@@ -26,7 +26,7 @@ pre { font: inherit; margin: 0; white-space: pre; }
 .it::before { content: "> "; color: var(--dim); }
 
 /* horizontal */
-.h { overflow-x: auto; padding-bottom: 1rem; }
+.h { overflow-x: auto; padding-bottom: 1rem; margin-top: 3.4rem; } /* la place du petit personnage, qui marche sur l'axe */
 .rang { display: flex; width: max-content; white-space: pre; }
 .cap { width: 4ch; flex: none; }
 .col { width: 34ch; flex: none; padding-right: 2ch; white-space: normal; }
@@ -192,6 +192,7 @@ function rendre() {
   const liste = ordre();
   $('tl').innerHTML = vue === 'h' ? rendreH(liste) : rendreV(liste);
   icones();
+  if (window.marcheur) window.marcheur.demarrer();
 }
 
 $('b-theme').onclick = () => { theme = theme === 'dark' ? 'light' : 'dark'; ecrire('theme', theme); rendre(); };
@@ -203,5 +204,6 @@ fetch('timeline.json').then(r => r.json()).then(d => { donnees = d.entrees; retu
   .catch(() => { $('tl').textContent = 'timeline.json introuvable (npm run dev pour tester en local)'; });
 </script>
 <script src="trail.js"></script>
+<script src="marcheur.js"></script>
 </body>
 </html>
