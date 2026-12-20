@@ -12,8 +12,12 @@
 //   positif = tirage au hasard après quelques nouvelles, jamais deux de suite (récompense variable)
 
 const VERSION = {
-  numero: 'v5',
+  numero: 'v6',
   modifs: [
+    'écran d\'accueil: la caméra se demande au clic, les stores restent fermés, puis un délai d\'intro laisse voir les pixels',
+    'ouverture lente, lissée et sans saut (médiane + vitesse maximale); hystérésis avant de refermer',
+    'le regard (tête de face) ouvre peu à peu; la tête tournée referme; le logo ne revient que si la personne part',
+    'les accroches n\'apparaissent que quand les stores se referment; curseur caché; panneau de test (v)',
     'quand personne n\'est devant la fenêtre, le titre se met à hurler des accroches (REGLAGES.accroches) pour faire revenir',
     'chaque accroche change de couleurs, de mention et d\'étiquette, avec un coup de pop à chaque changement',
     'v4: caméra (distance du visage, balayage de la main)'
@@ -87,7 +91,22 @@ const REGLAGES = {
       duree: 600,             // ms maximum pour la traverser
       verrou: 900             // ms entre deux balayages de la main
     },
-    manuelle: 2000            // ms pendant lesquelles molette et flèches l'emportent sur la caméra
+    manuelle: 2000,           // ms pendant lesquelles molette et flèches l'emportent sur la caméra
+    presence: {
+      intro: 2800,            // ms après le clic: stores fermés, on entrevoit l'image entre les lattes
+      arrivee: 1500,          // ms de visage continu avant que les stores commencent à bouger
+      absence: 3500,          // ms sans visage avant de considérer que la personne est partie (le logo tombe)
+      vitesseOuvre: 0.14,     // part d'ouverture par seconde au maximum: lent, ça invite à se concentrer
+      vitesseFerme: 0.5,      // quand la tête se détourne
+      vitesseDepart: 0.2      // quand la personne part: les stores se referment gentiment
+    },
+    regard: {
+      seuilTete: 0.13,        // rotation de la tête (nez décalé / largeur du visage) au-delà de laquelle elle est détournée
+      delaiDetourne: 350,     // ms de tête détournée avant de refermer
+      delaiRetour: 900,       // ms de tête de face avant de rouvrir
+      delaiFocus: 1200,       // ms de regard avant que le temps de focus commence à ouvrir
+      dureeFocus: 9000        // ms de regard continu pour ouvrir au maximum, à n'importe quelle distance
+    }
   },
 
   cadre: { marge: 0.03, epaisseur: 0.03, rebord: 0.075 } // parts de la plus petite dimension
@@ -118,11 +137,25 @@ let dernierTemps = 0;
 // caméra
 let video = null, flux = null, cameras = [], cameraId = null;
 let erreurCamera = '', demarrage = false, dernierTempsVideo = -1;
-let visage = { largeur: 0, vu: -9999 };
+let visage = { largeur: 0, vu: -9999, yaw: 0 };
+let histLargeur = [];       // dernières largeurs brutes: la médiane absorbe les sauts de position
 let geste = { hist: [], dernier: -9999 };
 let derniereManuelle = -9999;
 let apercu = false;
 let titreDepuis = null;     // moment où le titre est redevenu visible (les accroches repartent du début)
+
+// interaction
+let etat = 'accueil';       // accueil (avant le clic), puis repos / présence selon la caméra
+let debutIntro = 0;
+let ouvertureLisse = 0;     // l'ouverture réellement suivie par les lattes (lente, sans saut)
+let presentDepuis = null;   // début de la présence continue (null = personne)
+let regardDepuis = null;    // début du regard de face continu
+let detourneDepuis = null;
+let detourne = false;       // la tête est tournée ailleurs: stores fermés, accroches
+let focus = 0;              // 0 à 1: le temps passé à regarder la fenêtre
+let cibleDist = 0;          // ouverture voulue par la distance, retenue pendant les pertes brèves
+let titreMode = 'logo';     // logo (personne, tombe en place) ou accroche (les stores se referment devant quelqu'un)
+let logoDepuis = 0;
 
 // ---------- p5 ----------
 
@@ -131,8 +164,9 @@ function setup() {
   textFont('Helvetica Neue');
   debutPage = millis();
   dernierTemps = millis();
+  logoDepuis = millis();
   chargerManifeste();
-  demarrerCamera(lirePreference());
+  verifierPermission();
   fetch('sketch.js', { method: 'HEAD' }).then(r => {
     const d = r.headers.get('last-modified');
     if (d) buildInfo = new Date(d).toLocaleString('fr-CA');
@@ -150,11 +184,17 @@ function draw() {
   dernierTemps = maintenant;
   background(38, 35, 32);
 
+  if (etat === 'accueil') cursor(ARROW); else noCursor();
   lireCamera(maintenant);
-  appliquerCamera(maintenant);
+  appliquerCamera(maintenant, dt);
   const L = mesures();
   majLattes(L, dt);
   const ouverture = ouvertureMoyenne();
+  if (presentDepuis === null) {
+    if (titreMode !== 'logo') { titreMode = 'logo'; logoDepuis = maintenant; }   // personne: le logo retombe en place
+  } else if (titreMode === 'logo' && ouverture > 0.3) {
+    titreMode = 'accroche';                                                      // les stores se sont ouverts: le logo ne revient plus
+  }
   const regarde = ouverture > REGLAGES.seuilRegard;
   if (regarde) {
     tempsTotal += dt;
@@ -169,6 +209,7 @@ function draw() {
   dessinerContenu(L, maintenant / 1000);
   dessinerLattes(L);
   dessinerTitre(L, ouverture);
+  if (etat === 'accueil') dessinerAccueil(L);
   drawingContext.restore();
 
   dessinerCadre(L);
@@ -186,6 +227,7 @@ function mouseWheel(e) {
 }
 
 function keyPressed() {
+  if (etat === 'accueil') commencer();
   const fleche = [UP_ARROW, DOWN_ARROW, LEFT_ARROW, RIGHT_ARROW].includes(keyCode) || key === ' ';
   if (keyCode === UP_ARROW || keyCode === DOWN_ARROW) derniereManuelle = millis();
   if (keyCode === UP_ARROW) ouvertureCible = constrain(ouvertureCible + REGLAGES.pasOuverture, 0, 1);
@@ -202,6 +244,7 @@ function keyPressed() {
 }
 
 function mousePressed() {
+  if (etat === 'accueil') { commencer(); return; }
   appui = { x: mouseX, y: mouseY, t: millis() };
 }
 
@@ -318,7 +361,7 @@ function mesures() {
 function majLattes(L, dt) {
   const n = Math.max(4, Math.round(L.ph / REGLAGES.hauteurLatte));
   if (lattes.length !== n) lattes = Array.from({ length: n }, () => ({ a: 1, v: 0 }));
-  const cible = 1 - ouvertureCible;
+  const cible = 1 - ouvertureLisse;
   const R = REGLAGES;
   const acc = lattes.map((s, i) => {
     const haut = lattes[i - 1] ? lattes[i - 1].a : s.a;
@@ -400,6 +443,33 @@ function motPop(txt, y, taille, largeurMax) {
   textFont('Helvetica Neue');
 }
 
+function rebond(x) {   // easeOutBounce: le logo tombe et rebondit
+  const n = 7.5625, d = 2.75;
+  if (x < 1 / d) return n * x * x;
+  if (x < 2 / d) { x -= 1.5 / d; return n * x * x + 0.75; }
+  if (x < 2.5 / d) { x -= 2.25 / d; return n * x * x + 0.9375; }
+  x -= 2.625 / d;
+  return n * x * x + 0.984375;
+}
+
+// Écran avant le clic: la caméra se demande ici, une seule fois, et rien ne s'ouvre avant.
+function dessinerAccueil(L) {
+  const t = millis() / 1000;
+  const cx = L.px + L.pw / 2, y = L.py + Math.min(48, L.ph * 0.07);
+  push();
+  textAlign(CENTER, CENTER);
+  textFont('Impact'); textStyle(NORMAL);
+  textSize(Math.min(44, L.pw * 0.04));
+  stroke(0); strokeWeight(7); strokeJoin(ROUND);
+  fill(255, 255, 255, 140 + 115 * (Math.floor(t * 2) % 2));
+  text('TOUCHE POUR COMMENCER', cx, y);
+  textFont('Helvetica Neue'); textStyle(BOLD); textSize(Math.min(15, L.pw * 0.014));
+  strokeWeight(4); fill(0);
+  stroke(255);
+  text('la caméra ne sert qu\'à mesurer ta distance: aucune image n\'est enregistrée ni envoyée', cx, y + 38);
+  pop();
+}
+
 function dessinerTitre(L, ouverture) {
   const a = 1 - constrain(ouverture * 4, 0, 1);
   if (a < 0.01) { titreDepuis = null; return; }
@@ -407,19 +477,26 @@ function dessinerTitre(L, ouverture) {
   const ctx = drawingContext;
   ctx.globalAlpha = a;
 
-  // accroche en cours: elles repartent du début à chaque fois que les stores se referment
-  if (titreDepuis === null) titreDepuis = millis();
-  const ecoule = millis() - titreDepuis;
-  const idx = Math.floor(ecoule / REGLAGES.dureeAccroche);
+  // logo seul quand personne n'est là; les accroches ne défilent que quand les stores se referment devant quelqu'un
+  const logo = titreMode === 'logo';
+  let idx = 0, phase = 1e6;
+  if (logo) {
+    titreDepuis = null;
+  } else {
+    if (titreDepuis === null) titreDepuis = millis();
+    const ecoule = millis() - titreDepuis;
+    idx = Math.floor(ecoule / REGLAGES.dureeAccroche) + 1;   // la première accroche suit le logo
+    phase = ecoule % REGLAGES.dureeAccroche;
+  }
   const acc = REGLAGES.accroches[idx % REGLAGES.accroches.length];
   const pal = REGLAGES.palettes[idx % REGLAGES.palettes.length];
-  const phase = ecoule % REGLAGES.dureeAccroche;
+  const chute = logo ? rebond(constrain((millis() - logoDepuis) / 1500, 0, 1)) : 1;   // le logo tombe en place
   const coup = Math.exp(-phase / 130);   // coup de pop à chaque changement
   const R = Math.min(L.pw * 0.4, L.ph * 0.47) * (1 + 0.025 * Math.sin(t * 7)) * (1 + 0.16 * coup);
   const sx = constrain((L.pw * 0.48) / R, 1, 1.3);   // l'explosion s'étire à l'horizontale pour contenir le mot
 
   push();
-  translate(L.px + L.pw / 2, L.py + L.ph / 2);
+  translate(L.px + L.pw / 2, L.py + L.ph / 2 - (1 - chute) * L.ph * 0.95);
   rotate(-0.06 + 0.02 * Math.sin(t * 2.3) + 0.05 * coup * (idx % 2 ? 1 : -1));
 
   push();
@@ -706,7 +783,7 @@ function dessinerRebord(L, maintenant) {
   if (age < 25) {
     fill(90, 85, 78, 255 * constrain(1 - (age - 18) / 7, 0, 1));
     textAlign(LEFT, CENTER);
-    text('approche-toi: ouvrir     balaie de la main: suivante     a: aide', L.marge + L.ep, y + h / 2);
+    text('approche-toi ou regarde: ouvrir     main: suivante     a: aide', L.marge + L.ep, y + h / 2);
   }
 }
 
@@ -720,11 +797,13 @@ function dessinerAide() {
     'Tout va bien?!   ' + VERSION.numero + (buildInfo ? '   build ' + buildInfo : '')
   ].concat(VERSION.modifs.map(m => '+ ' + m)).concat([
     '',
-    's\'approcher de la caméra (ou molette, \u2191 \u2193)   ouvrir les stores',
+    's\'approcher de la caméra (ou molette, \u2191 \u2193)   ouvrir les stores; regarder la fenêtre aussi, longtemps',
+    'tourner la tête   referme les stores, les accroches reviennent',
     'balayer de la main (ou glisser, \u2190 \u2192, espace)   nouvelle suivante',
     'c calibrer la distance   k autre caméra   v aperçu   f plein écran   r recommencer   a fermer',
     '',
     etatCamera(),
+    etatInteraction(),
     'intensité ' + nf(intensite, 1, 2) + '   balayages ' + nbBalayages + '   depuis la douceur ' + depuisPositif
   ]);
   const tailleTexte = 14, pad = 16, lh = 22;
@@ -744,6 +823,23 @@ function dessinerAide() {
 
 const lirePreference = () => { try { return localStorage.getItem('dopamine.camera'); } catch (e) { return null; } };
 const sauverPreference = id => { try { localStorage.setItem('dopamine.camera', id); } catch (e) { /* stockage indisponible: tant pis */ } };
+
+// Safari ne dit pas l'état de la permission: on attend alors le clic. Si elle est déjà accordée, on saute l'accueil.
+async function verifierPermission() {
+  try {
+    const p = await navigator.permissions.query({ name: 'camera' });
+    if (p.state === 'granted') commencer();
+  } catch (e) { /* pas d'API: l'écran d'accueil reste */ }
+}
+
+function commencer() {
+  if (etat !== 'accueil') return;
+  etat = 'repos';
+  debutIntro = millis();
+  debutPage = millis();
+  logoDepuis = millis();
+  demarrerCamera(lirePreference());
+}
 
 async function demarrerCamera(id) {
   demarrage = true;
@@ -805,9 +901,15 @@ function lireCamera(maintenant) {
       const r = window.detecteurVisage.detectForVideo(video, ts);
       if (r.faceLandmarks && r.faceLandmarks.length) {
         const lm = r.faceLandmarks[0];
-        const w = Math.abs(lm[454].x - lm[234].x);   // d'une joue à l'autre
+        const brut = Math.abs(lm[454].x - lm[234].x);   // d'une joue à l'autre
         const recent = maintenant - visage.vu < 1500;
+        if (!recent) histLargeur = [];
+        histLargeur.push(brut);
+        if (histLargeur.length > 7) histLargeur.shift();
+        const w = histLargeur.slice().sort((a, b) => a - b)[Math.floor(histLargeur.length / 2)];   // médiane: un saut isolé ne passe pas
         visage.largeur = recent ? visage.largeur + (w - visage.largeur) * C.visage.lissage : w;
+        const yaw = brut > 0 ? (lm[1].x - (lm[234].x + lm[454].x) / 2) / brut : 0;   // nez décalé par rapport aux joues
+        visage.yaw = recent ? visage.yaw + (yaw - visage.yaw) * 0.35 : yaw;
         visage.vu = maintenant;
       }
     } catch (e) { /* image perdue: on garde la dernière mesure */ }
@@ -822,7 +924,7 @@ function lireCamera(maintenant) {
         while (geste.hist.length && maintenant - geste.hist[0].t > C.main.duree) geste.hist.shift();
         const a = geste.hist[0], b = geste.hist[geste.hist.length - 1];
         const dx = b.x - a.x, dy = b.y - a.y;
-        if (geste.hist.length > 3 && Math.abs(dx) > C.main.distance && Math.abs(dx) > Math.abs(dy) * 1.6 &&
+        if (!detourne && geste.hist.length > 3 && Math.abs(dx) > C.main.distance && Math.abs(dx) > Math.abs(dy) * 1.6 &&
             maintenant - geste.dernier > C.main.verrou) {
           balayer(dx < 0 ? 1 : -1);
           geste.dernier = maintenant;
@@ -835,17 +937,54 @@ function lireCamera(maintenant) {
   }
 }
 
-// La distance du visage fixe l'ouverture. Molette et flèches l'emportent un moment. Personne: stores fermés.
-function appliquerCamera(maintenant) {
-  if (!video) return;
-  if (maintenant - derniereManuelle < REGLAGES.camera.manuelle) return;
-  const V = REGLAGES.camera.visage;
-  if (maintenant - visage.vu < V.perdu) {
-    const t = constrain((visage.largeur - V.loin) / (V.pres - V.loin), 0, 1);
-    ouvertureCible = 0.95 * t * t * (3 - 2 * t);
-  } else {
-    ouvertureCible = 0;
+// Machine d'états de l'approche. La distance ET le temps de regard décident de l'ouverture cible; la cible n'est jamais
+// suivie directement: l'ouverture lissée avance à vitesse limitée (lente à l'ouverture), donc aucun saut même si la
+// personne change de place d'un coup. Tête détournée: tout se referme, la jauge de regard repart de zéro.
+function appliquerCamera(maintenant, dt) {
+  const P = REGLAGES.camera.presence, G = REGLAGES.camera.regard, V = REGLAGES.camera.visage;
+  const manuel = maintenant - derniereManuelle < REGLAGES.camera.manuelle;
+  if (video && !manuel) {
+    const vuRecent = maintenant - visage.vu < V.perdu;
+
+    // présence: oubliée seulement après `absence` (hystérésis), pour que les pertes brèves ne referment rien
+    if (vuRecent) { if (presentDepuis === null) presentDepuis = maintenant; }
+    else if (maintenant - visage.vu > P.absence) presentDepuis = null;
+
+    // tête détournée (nez décalé) ou visage perdu alors que la personne était là
+    if (vuRecent && Math.abs(visage.yaw) > G.seuilTete) { if (detourneDepuis === null) detourneDepuis = maintenant; }
+    else detourneDepuis = null;
+    detourne = (detourneDepuis !== null && maintenant - detourneDepuis > G.delaiDetourne) ||
+               (!vuRecent && presentDepuis !== null);
+
+    // regard de face continu et jauge de focus
+    if (vuRecent && !detourne) {
+      if (regardDepuis === null) regardDepuis = maintenant;
+      if (maintenant - regardDepuis > G.delaiFocus) focus = Math.min(1, focus + dt * 1000 / G.dureeFocus);
+    } else {
+      regardDepuis = null;
+      focus = 0;
+    }
+    etat = presentDepuis === null ? 'repos' : 'présence';
+
+    if (vuRecent) {
+      const t = constrain((visage.largeur - V.loin) / (V.pres - V.loin), 0, 1);
+      cibleDist = 0.95 * t * t * (3 - 2 * t);
+    }
+    const f = 0.95 * focus * focus * (3 - 2 * focus);
+    let cible = Math.max(cibleDist, f);
+    if (maintenant - debutIntro < P.intro) cible = 0;                                          // intro: on entrevoit l'image
+    else if (presentDepuis === null || detourne) cible = 0;
+    else if (maintenant - presentDepuis < P.arrivee) cible = 0;                                 // laisse la personne arriver
+    else if (regardDepuis === null || maintenant - regardDepuis < G.delaiRetour) cible = 0;     // et rouvre seulement de face
+    ouvertureCible = cible;
   }
+
+  // ouverture lissée: vitesse limitée, plus lente à l'ouverture qu'à la fermeture
+  let vitesse = P.vitesseOuvre;
+  if (ouvertureCible < ouvertureLisse) vitesse = presentDepuis === null ? P.vitesseDepart : P.vitesseFerme;
+  if (manuel || !video) vitesse *= 4;                                                           // molette et flèches: plus vif
+  const voulu = (ouvertureCible - ouvertureLisse) * (ouvertureCible < ouvertureLisse ? 3.5 : 1.6);   // ralentit en arrivant, plus net à la fermeture
+  ouvertureLisse += constrain(voulu, -vitesse, vitesse) * dt;
 }
 
 // Touche c: la position actuelle devient "stores ouverts"; "fermés" est placé à un peu moins de la moitié.
@@ -866,6 +1005,12 @@ function etatCamera() {
          '   visage ' + (vu ? nf(visage.largeur, 1, 3) : 'non vu') + '   loin ' + nf(V.loin, 1, 3) + '   près ' + nf(V.pres, 1, 3);
 }
 
+function etatInteraction() {
+  const present = presentDepuis === null ? 'non' : nf((millis() - presentDepuis) / 1000, 1, 1) + ' s';
+  return 'état ' + etat + '   présent ' + present + '   tête ' + (detourne ? 'détournée' : 'de face') + ' (' + nf(visage.yaw, 1, 2) +
+         ')   focus ' + nf(focus, 1, 2) + '   ouverture ' + nf(ouvertureLisse, 1, 2) + ' > ' + nf(ouvertureCible, 1, 2) + '   titre ' + titreMode;
+}
+
 function dessinerApercu() {
   if (!video || video.readyState < 2) return;
   const w = 220, h = w * video.videoHeight / video.videoWidth;
@@ -879,5 +1024,5 @@ function dessinerApercu() {
   noFill(); stroke(255, 120); strokeWeight(1);
   rect(width - 20 - w, 20, w, h);
   noStroke(); fill(255); textSize(12); textAlign(LEFT, TOP);
-  text(etatCamera(), width - 20 - w, 20 + h + 6, w, 40);
+  text(etatCamera() + '\n' + etatInteraction(), width - 20 - w, 20 + h + 6, w, 120);
 }

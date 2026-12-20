@@ -35,6 +35,7 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 | v3 | DOPAMINE sur deux rangées; TOUT VA BIEN ?! remplace SUPER FLASH! sur l'autocollant, plus de bandeau | | |
 | v4 | Caméra: distance du visage ouvre les stores, balayage de la main, calibrage (c), choix de caméra (k), aperçu (v) | | |
 | v5 | Quand personne n'est devant la fenêtre, le titre défile en accroches marketing brutales (`accroches`), avec couleurs et étiquettes qui changent | | |
+| v6 | Écran d'accueil (la caméra se demande au clic), intro avant l'ouverture, ouverture lente et sans saut, regard de face qui ouvre, tête tournée qui referme, accroches seulement à la fermeture, logo seulement quand la personne part | | |
 
 ## Suite prévue
 - Réaction du visage (surprise, froncement) pour nourrir l'intensité, avec les blendshapes du détecteur de visage.
