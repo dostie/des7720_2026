@@ -12,8 +12,14 @@
 //   positif = tirage au hasard après quelques nouvelles, jamais deux de suite (récompense variable)
 
 const VERSION = {
-  numero: 'v8',
+  numero: 'v9',
   modifs: [
+    'écran noir jusqu\'à ce que la caméra soit accordée, puis le logo tombe, puis les aides de distance; plus de voix (le son est réservé à la vidéo)',
+    'distance maximale X = 1 m (personne visible de la tête à la mi-torse); un visage plein cadre ouvre les stores au maximum',
+    'ouverture en rampe d\'accélération (regard long, rapprochement); tête tournée: fermeture rapide, délai, puis réouverture rapide',
+    'ni logo ni accroche devant une personne; stores refermés: trois invitations seulement',
+    'balayage de la main: détection tolérante (deux échantillons, tête libre), diagnostics dans le panneau v',
+    'le son de la vidéo suit l\'ouverture (presque muet fermé, plein volume ouvert à 100 %); clips de test avec son',
     'essai d\'un astérisque accroché au A du logo, retiré: l\'étoile ne se lit pas comme un astérisque (voir l\'historique)',
     'voix (reculez, encore un peu, vous y êtes presque, c\'est bon), puis les stores s\'entrouvrent et le logo tombe (touche m: muet)',
     'la personne est guidée jusqu\'à la distance de départ X (environ 1,2 m) par des aides pop-art, puis approcher ou regarder longtemps ouvre',
@@ -33,22 +39,12 @@ const VERSION = {
 const REGLAGES = {
   autocollant: 'TOUT VA\nBIEN ?!', // texte de l'autocollant rose
   dureeAccroche: 3200,        // ms: temps d'affichage de chaque accroche tant que personne n'est devant la fenêtre
-  // Les accroches défilent sur l'explosion quand les stores sont fermés. Deux rangées, `etiquette` = petit autocollant,
-  // `petit` = mention en bas. Le titre DOPAMINE revient entre les accroches.
-  accroches: [
-    { haut: 'DOPA', bas: 'MINE', etiquette: 'NOUVEAU!', petit: '*aucune garantie' },
-    { haut: 'VENEZ', bas: 'ICI!', etiquette: 'GRATUIT!', petit: '*on vous a vu partir' },
-    { haut: 'REVENEZ', bas: 'MAINTENANT', etiquette: 'URGENT!', petit: '*ça ne durera pas' },
-    { haut: 'DOPA', bas: 'MINE', etiquette: 'NOUVEAU!', petit: '*aucune garantie' },
-    { haut: 'VOTRE CERVEAU', bas: 'EN VEUT +', etiquette: '+100%', petit: '*ce n\'est pas vous qui décidez' },
-    { haut: 'DERNIÈRE', bas: 'CHANCE!', etiquette: '-100%', petit: '*comme la dernière fois' },
-    { haut: 'DOPA', bas: 'MINE', etiquette: 'NOUVEAU!', petit: '*aucune garantie' },
-    { haut: 'VOTRE TEMPS', bas: 'EST À NOUS', etiquette: 'OFFERT!', petit: '*merci pour votre attention' },
-    { haut: 'ILS SONT', bas: 'TOUS LÀ!', etiquette: 'EN DIRECT', petit: '*sauf vous' },
-    { haut: 'DOPA', bas: 'MINE', etiquette: 'NOUVEAU!', petit: '*aucune garantie' },
-    { haut: 'JUSTE UN', bas: 'DERNIER!', etiquette: 'PROMO!', petit: '*vous avez dit ça hier' },
-    { haut: 'VOUS ALLEZ', bas: 'ADORER ÇA', etiquette: 'GARANTI!', petit: '*ou pas' },
-    { haut: 'APPROCHEZ', bas: 'VOUS AUSSI!', etiquette: 'VITE!', petit: '*si vous partez, vous ratez tout' }
+  // Stores refermés devant une personne (tête tournée, recul): trois invitations seulement, une à la fois, une autre à chaque
+  // fermeture. `etiquette` = petit autocollant, `petit` = mention en bas. Ni logo ni accroche tant que les stores sont ouverts.
+  invitations: [
+    { haut: 'ALLEZ,', bas: 'ENCORE UN PEU!', etiquette: 'VITE!', petit: '*vous y étiez presque' },
+    { haut: 'REVENEZ', bas: 'VOIR ÇA!', etiquette: 'URGENT!', petit: '*ça continue sans vous' },
+    { haut: 'VOUS ALLEZ', bas: 'TOUT RATER!', etiquette: 'DERNIÈRE!', petit: '*regardez de face' }
   ],
   palettes: [                 // couleurs de l'explosion, qui changent d'une accroche à l'autre
     { ext: [255, 226, 0], ext2: [255, 196, 0], int: [232, 0, 52], pts: [160, 0, 40] },
@@ -63,20 +59,9 @@ const REGLAGES = {
     parfait: { haut: 'C\'EST BON!', bas: 'NE BOUGEZ PLUS', etiquette: 'REGARDEZ!', petit: '*laissez faire les stores' },
     approche: { haut: 'APPROCHEZ', bas: 'UN PEU', etiquette: 'TROP LOIN', petit: '*on ne voit rien d\'ici' }
   },
-  // Voix qui accompagne les aides (synthèse vocale du navigateur, rien n'est enregistré). Touche m: muet.
-  voix: {
-    active: true,
-    langue: 'fr-CA',
-    repete: 7000,             // ms: l'aide est répétée si la personne n'a pas bougé
-    phrases: {
-      recule: 'Reculez.',
-      encore: 'Encore un peu.',
-      presque: 'Allez, vous y êtes presque.',
-      parfait: 'Okay, c\'est bon.',
-      approche: 'Approchez un peu.'
-    }
-  },
-  logo: { net: 0.35, fin: 0.65 },   // ouverture des stores: le logo reste net jusqu'à `net`, s'efface à `fin`, puis les accroches prennent le relais
+  // Son des vidéos: presque silencieux stores fermés, plein volume stores ouverts à 100 % (touche m: son coupé).
+  // `pleine` = ouverture moyenne des lattes à laquelle le volume est maximal.
+  son: { active: true, plancher: 0.03, courbe: 1.6, pleine: 0.9 },
   paletteParfait: { ext: [70, 225, 95], ext2: [20, 190, 80], int: [255, 226, 0], pts: [230, 150, 0] },
   manifeste: 'medias.json',   // listes de noms de fichiers: nouvelles dans assets/nouvelles/, positifs dans assets/positif/
   hauteurLatte: 58,           // px: hauteur cible d'une latte (leur nombre s'ajuste)
@@ -110,22 +95,23 @@ const REGLAGES = {
 
   camera: {
     visage: {
-      // Largeur du visage / largeur de l'image. Avec une webcam d'ordinateur: environ 0,19 à 55 cm, 0,085 à 1,2 m, 0,068 à 1,5 m.
-      // Estimation: dépend de la caméra. Pour régler juste, se placer à 1,2 m de l'écran et appuyer sur c.
-      depart: 0.085,          // distance de départ X (environ 1,2 m)
+      // Largeur du visage / largeur de l'image. Distance maximale X = 1 m: la personne est visible de la tête à la mi-torse.
+      // Un visage plein cadre ouvre les stores au maximum. Avec une webcam d'ordinateur: environ 0,105 à 1 m, 0,19 à 55 cm.
+      // Estimation: dépend de la caméra. Pour régler juste, se placer à 1 m de l'écran et appuyer sur c.
+      depart: 0.105,          // distance maximale X (1 m): les stores partent d'ici
       tolerance: 0.14,        // part autour de X comptée comme "bonne distance"; plus près = approche, plus loin = trop loin
-      tropLoin: 0.8,          // sous cette part de X (environ 1,5 m): trop loin, les stores se referment, l'aide dit d'approcher
-      pres: 2.0,              // multiple de X où l'approche ouvre les stores au maximum (environ 60 cm)
+      tropLoin: 0.8,          // sous cette part de X (environ 1,25 m): trop loin, les stores se referment, l'aide dit d'approcher
+      pres: 4.0,              // multiple de X où le visage est plein cadre: ouverture maximale (environ 25 cm)
       place: 900,             // ms à la bonne distance pour valider la position
       delaiRecule: 500,       // ms trop loin avant que les stores se referment
       lissage: 0.25,          // 0 = très lissé, 1 = brut
       perdu: 1200             // ms sans visage: la mesure est retenue, puis la tête est jugée détournée
     },
     main: {
-      distance: 0.18,         // part de la largeur de l'image à traverser avec la main
-      duree: 800,             // ms maximum pour la traverser
-      trou: 300,              // ms sans détection de la main avant d'oublier le geste (la détection clignote)
-      verrou: 900             // ms entre deux balayages de la main
+      distance: 0.10,         // part de la largeur de l'image à traverser avec la main (à 1 m, la main est petite)
+      duree: 700,             // ms maximum pour la traverser
+      trou: 400,              // ms sans détection de la main avant d'oublier le geste (la détection clignote)
+      verrou: 700             // ms entre deux balayages de la main
     },
     manuelle: 2000,           // ms pendant lesquelles molette et flèches l'emportent sur la caméra
     presence: {
@@ -133,16 +119,19 @@ const REGLAGES = {
       arrivee: 1800,          // ms entre "c'est bon" et l'entrouverture des stores
       entrouvre: 0.14,        // ouverture de départ: les stores s'entrouvrent légèrement et le logo tombe
       absence: 3500,          // ms sans visage avant de considérer que la personne est partie (le logo tombe)
-      vitesseOuvre: 0.14,     // part d'ouverture par seconde au maximum: lent, ça invite à se concentrer
-      vitesseFerme: 0.5,      // quand la tête se détourne
+      vitesseOuvre: 0.10,     // part d'ouverture par seconde au début d'une ouverture: lent, ça invite à se concentrer
+      vitesseMax: 1.0,        // vitesse atteinte après `rampe` d'ouverture continue (regard long ou rapprochement)
+      rampe: 3500,            // ms d'ouverture continue pour atteindre la vitesse maximale (accélération)
+      vitesseFerme: 1.2,      // quand la tête se détourne ou que la personne recule: ça ferme vite
+      vitesseReprise: 1.0,    // quand la tête revient (après le délai): les stores rouvrent vite jusqu'au niveau d'avant
       vitesseDepart: 0.2      // quand la personne part: les stores se referment gentiment
     },
     regard: {
       seuilTete: 0.13,        // rotation de la tête (nez décalé / largeur du visage) au-delà de laquelle elle est détournée
-      delaiDetourne: 350,     // ms de tête détournée avant de refermer
-      delaiRetour: 900,       // ms de tête de face avant de rouvrir
+      delaiDetourne: 250,     // ms de tête détournée avant de refermer (vite)
+      delaiRetour: 1500,      // ms de tête de face avant de rouvrir (puis la réouverture est rapide)
       delaiFocus: 1200,       // ms de regard avant que le temps de focus commence à ouvrir
-      dureeFocus: 9000        // ms de regard continu pour ouvrir au maximum, à n'importe quelle distance
+      dureeFocus: 7000        // ms de regard continu pour ouvrir au maximum, à n'importe quelle distance
     }
   },
 
@@ -200,7 +189,15 @@ let reculeDepuis = null;
 let armee = false;          // les stores se sont ouverts une fois: ils pourront se refermer sur une accroche
 let guideCle = '';          // aide affichée tant que la personne n'est pas placée
 let guideDepuis = 0;
-let guideParle = 0;         // moment de la dernière phrase prononcée
+let pret = false;           // la caméra est accordée (ou refusée): avant, écran noir
+let sonPermis = false;      // un clic a eu lieu: le navigateur laisse jouer le son des vidéos
+let sonNiveau = 0;          // volume des vidéos (0 à 1), suit l'ouverture des stores
+let invitCompteur = 0;      // une invitation différente à chaque fermeture
+let elan = 0;               // 0 à 1: accélération de l'ouverture quand la demande dure
+let detourneAvant = false;
+let focusAvant = 0;         // regard accumulé avant que la tête se détourne, rendu au retour
+let reprise = false, repriseVue = false;   // la tête revient: les stores rouvrent vite
+let stats = { cadres: 0, main: 0, fps: 0, fpsMain: 0, debut: 0 };   // cadence de détection, pour le panneau v
 let logoTombe = false;      // les stores se sont entrouverts: le logo DOPAMINE est tombé
 let modeTheme = 'auto';     // auto (préférence du système), clair, sombre
 let systemeSombre = false;
@@ -219,7 +216,6 @@ function setup() {
     mq.addEventListener('change', e => { systemeSombre = e.matches; });
   } catch (e) { /* pas de préférence: thème clair */ }
   chargerManifeste();
-  verifierPermission();
   fetch('sketch.js', { method: 'HEAD' }).then(r => {
     const d = r.headers.get('last-modified');
     if (d) buildInfo = new Date(d).toLocaleString('fr-CA');
@@ -235,28 +231,30 @@ function draw() {
   const maintenant = millis();
   const dt = Math.min((maintenant - dernierTemps) / 1000, 0.033);
   dernierTemps = maintenant;
+  if (etat === 'accueil' || !pret) { cursor(ARROW); dessinerAttente(maintenant); return; }   // écran noir jusqu'à la caméra
   if (sombre()) background(14, 13, 12); else background(38, 35, 32);
 
-  if (etat === 'accueil') cursor(ARROW); else noCursor();
+  noCursor();
   lireCamera(maintenant);
   appliquerCamera(maintenant, dt);
   const L = mesures();
   majLattes(L, dt);
   const ouverture = ouvertureMoyenne();
-  if (ouverture > REGLAGES.logo.fin) armee = true;
+  if (ouverture > 0.2) armee = true;
   if (presentDepuis === null) {
     if (!video) {
-      titreMode = armee ? 'accroche' : 'logo';                                     // sans caméra: molette et flèches
+      titreMode = armee ? 'invitation' : 'logo';                                   // sans caméra: molette et flèches
     } else {
       if (titreMode !== 'logo') { titreMode = 'logo'; logoDepuis = maintenant; }   // personne: le logo retombe en place
       armee = false;
       logoTombe = false;
     }
-  } else if (armee) {
-    titreMode = 'accroche';                     // stores ouverts puis refermés: les accroches
+  } else if (!valide || !logoTombe) {
+    titreMode = 'guide';                        // aides jusqu'au "c'est bon"; ni logo ni accroche ensuite
   } else {
-    titreMode = logoTombe ? 'logo' : 'guide';   // aides jusqu'au "c'est bon", puis les stores s'entrouvrent et le logo tombe
+    titreMode = armee ? 'invitation' : 'aucun'; // seulement stores refermés devant la personne: une invitation
   }
+  majSon(ouverture);
 
   // contenu derrière les lattes, rogné à la vitre
   drawingContext.save();
@@ -266,7 +264,6 @@ function draw() {
   dessinerContenu(L, maintenant / 1000);
   dessinerLattes(L);
   dessinerTitre(L, ouverture);
-  if (etat === 'accueil') dessinerAccueil(L);
   drawingContext.restore();
 
   dessinerCadre(L);
@@ -297,7 +294,7 @@ function keyPressed() {
   if (key === 'c' || key === 'C') calibrer();
   if (key === 'k' || key === 'K') cameraSuivante();
   if (key === 'v' || key === 'V') apercu = !apercu;
-  if (key === 'm' || key === 'M') { REGLAGES.voix.active = !REGLAGES.voix.active; if (!REGLAGES.voix.active && window.speechSynthesis) speechSynthesis.cancel(); }
+  if (key === 'm' || key === 'M') REGLAGES.son.active = !REGLAGES.son.active;
   if (key === 't' || key === 'T') modeTheme = modeTheme === 'auto' ? 'clair' : modeTheme === 'clair' ? 'sombre' : 'auto';
   if (fleche) return false;   // ne bloque pas les raccourcis du navigateur (Cmd+R, etc.)
 }
@@ -367,7 +364,7 @@ function preparerVideo(it) {
   it.pret = true;
   it.video = createVideo(it.src);
   it.video.hide();
-  it.video.elt.muted = true;
+  it.video.elt.muted = !sonPermis;   // le son suit l'ouverture des stores (majSon)
   it.video.volume(0);
   it.video.elt.setAttribute('playsinline', '');
   it.video.elt.onerror = () => { it.video = null; it.src = null; };
@@ -503,19 +500,17 @@ function motPop(txt, y, taille, largeurMax) {
   textFont('Helvetica Neue');
 }
 
-function parler(texte) {
-  const V = REGLAGES.voix;
-  guideParle = millis();
-  if (!V.active || !texte || !window.speechSynthesis) return;
-  try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(texte);
-    u.lang = V.langue;
-    const voixFr = speechSynthesis.getVoices().filter(v => /^fr/i.test(v.lang));
-    u.voice = voixFr.find(v => v.lang.replace('_', '-').toLowerCase() === V.langue.toLowerCase()) || voixFr[0] || null;
-    u.rate = 0.95;
-    speechSynthesis.speak(u);
-  } catch (e) { /* pas de voix: les aides visuelles suffisent */ }
+// Le son des vidéos suit l'ouverture: presque silencieux stores fermés, plein volume stores ouverts à 100 %.
+function majSon(ouverture) {
+  const S = REGLAGES.son;
+  const ouvert = constrain(ouverture / S.pleine, 0, 1);
+  sonNiveau = S.active && sonPermis ? S.plancher + (1 - S.plancher) * Math.pow(ouvert, S.courbe) : 0;
+  [cur, prev].forEach(it => {
+    if (it && it.video) {
+      it.video.elt.muted = !(S.active && sonPermis);
+      it.video.volume(sonNiveau);
+    }
+  });
 }
 
 function sombre() { return modeTheme === 'sombre' || (modeTheme === 'auto' && systemeSombre); }
@@ -530,34 +525,36 @@ function rebond(x) {   // easeOutBounce: le logo tombe et rebondit
 }
 
 // Écran avant le clic: la caméra se demande ici, une seule fois, et rien ne s'ouvre avant.
-function dessinerAccueil(L) {
-  const t = millis() / 1000;
-  const cx = L.px + L.pw / 2, y = L.py + Math.min(48, L.ph * 0.07);
+// Écran noir: invitation à toucher, puis à autoriser la caméra. Le logo ne tombe qu'une fois la caméra accordée.
+function dessinerAttente(maintenant) {
+  background(0);
+  const t = maintenant / 1000;
+  const cx = width / 2, cy = height / 2;
   push();
   textAlign(CENTER, CENTER);
   textFont('Impact'); textStyle(NORMAL);
-  textSize(Math.min(44, L.pw * 0.04));
-  stroke(0); strokeWeight(7); strokeJoin(ROUND);
-  fill(255, 255, 255, 140 + 115 * (Math.floor(t * 2) % 2));
-  text('TOUCHEZ POUR COMMENCER', cx, y);
-  textFont('Helvetica Neue'); textStyle(BOLD); textSize(Math.min(15, L.pw * 0.014));
-  strokeWeight(4); fill(0);
-  stroke(255);
-  text('la caméra ne sert qu\'à mesurer votre distance: aucune image n\'est enregistrée ni envoyée', cx, y + 38);
+  textSize(Math.min(48, width * 0.045));
+  noStroke();
+  if (etat === 'accueil') fill(255, 140 + 115 * (Math.floor(t * 2) % 2));
+  else fill(255);
+  text(etat === 'accueil' ? 'TOUCHEZ POUR COMMENCER' : 'AUTORISEZ LA CAMÉRA', cx, cy);
+  textFont('Helvetica Neue'); textStyle(NORMAL); textSize(Math.min(16, width * 0.014));
+  fill(170);
+  text('la caméra ne sert qu\'à mesurer votre distance: aucune image n\'est enregistrée ni envoyée', cx, cy + 46);
   pop();
 }
 
 function dessinerTitre(L, ouverture) {
   // les accroches n'apparaissent qu'une fois les stores revenus à leur état de départ (fermés); le reste s'efface plus tôt
-  const a = titreMode === 'accroche' ? 1 - constrain(ouverture * 20, 0, 1)
-    : titreMode === 'logo' ? 1 - constrain((ouverture - REGLAGES.logo.net) / (REGLAGES.logo.fin - REGLAGES.logo.net), 0, 1)   // le logo reste net à la bonne distance
+  if (titreMode === 'aucun') { titreDepuis = null; return; }
+  const a = titreMode === 'invitation' ? 1 - constrain(ouverture * 20, 0, 1)   // l'invitation n'apparaît que stores refermés
     : 1 - constrain(ouverture * 4, 0, 1);
   if (a < 0.01) { titreDepuis = null; return; }
   const t = millis() / 1000;
   const ctx = drawingContext;
   ctx.globalAlpha = a;
 
-  // logo seul quand personne n'est là; les accroches ne défilent que quand les stores se referment devant quelqu'un
+  // logo seul quand personne n'est là; une invitation seulement quand les stores se referment devant quelqu'un
   const logo = titreMode === 'logo';
   const guide = titreMode === 'guide';
   let idx = 0, phase = 1e6;
@@ -565,12 +562,12 @@ function dessinerTitre(L, ouverture) {
     titreDepuis = null;
     if (guide) phase = millis() - guideDepuis;   // un coup de pop à chaque changement d'aide
   } else {
-    if (titreDepuis === null) titreDepuis = millis();
+    if (titreDepuis === null) { titreDepuis = millis(); invitCompteur++; }   // une invitation différente à chaque fermeture
     const ecoule = millis() - titreDepuis;
-    idx = Math.floor(ecoule / REGLAGES.dureeAccroche) + 1;   // la première accroche suit le logo
+    idx = invitCompteur - 1 + Math.floor(ecoule / REGLAGES.dureeAccroche);
     phase = ecoule % REGLAGES.dureeAccroche;
   }
-  const acc = guide ? (REGLAGES.guides[guideCle] || REGLAGES.guides.recule) : REGLAGES.accroches[idx % REGLAGES.accroches.length];
+  const acc = guide ? (REGLAGES.guides[guideCle] || REGLAGES.guides.recule) : REGLAGES.invitations[idx % REGLAGES.invitations.length];
   const pal = guide
     ? (guideCle === 'parfait' ? REGLAGES.paletteParfait : REGLAGES.palettes[{ recule: 0, encore: 2, presque: 2, approche: 1 }[guideCle] || 0])
     : REGLAGES.palettes[idx % REGLAGES.palettes.length];
@@ -868,7 +865,7 @@ function dessinerRebord(L, maintenant) {
   if (age < 25) {
     fill(tc[0], tc[1], tc[2], 255 * constrain(1 - (age - 18) / 7, 0, 1));
     textAlign(LEFT, CENTER);
-    text('reculez à 1,2 m, puis approchez ou regardez     main: suivante     a: aide', L.marge + L.ep, y + h / 2);
+    text('placez-vous à 1 m, puis approchez ou regardez     main: suivante     a: aide', L.marge + L.ep, y + h / 2);
   }
 }
 
@@ -883,9 +880,9 @@ function dessinerAide() {
   ].concat(VERSION.modifs.map(m => '+ ' + m)).concat([
     '',
     's\'approcher de la caméra (ou molette, \u2191 \u2193)   ouvrir les stores; regarder la fenêtre aussi, longtemps',
-    'tourner la tête   referme les stores, les accroches reviennent',
+    'tourner la tête   referme les stores, une invitation revient; de face, ils rouvrent vite',
     'balayer de la main (ou glisser, \u2190 \u2192, espace)   nouvelle suivante',
-    'c ma position devient la distance de départ   t thème   m voix muette   k autre caméra   v aperçu   f plein écran   r recommencer   a fermer',
+    'c ma position devient la distance de départ   t thème   m son coupé   k autre caméra   v aperçu   f plein écran   r recommencer   a fermer',
     '',
     etatCamera(),
     etatInteraction(),
@@ -909,20 +906,11 @@ function dessinerAide() {
 const lirePreference = () => { try { return localStorage.getItem('dopamine.camera'); } catch (e) { return null; } };
 const sauverPreference = id => { try { localStorage.setItem('dopamine.camera', id); } catch (e) { /* stockage indisponible: tant pis */ } };
 
-// Safari ne dit pas l'état de la permission: on attend alors le clic. Si elle est déjà accordée, on saute l'accueil.
-async function verifierPermission() {
-  try {
-    const p = await navigator.permissions.query({ name: 'camera' });
-    if (p.state === 'granted') commencer();
-  } catch (e) { /* pas d'API: l'écran d'accueil reste */ }
-}
-
+// Un clic est toujours demandé au départ: il lance la caméra et donne au navigateur le droit de jouer le son des vidéos.\n
 function commencer() {
   if (etat !== 'accueil') return;
   etat = 'repos';
-  debutIntro = millis();
-  debutPage = millis();
-  logoDepuis = millis();
+  sonPermis = true;            // le clic autorise le son des vidéos
   demarrerCamera(lirePreference());
 }
 
@@ -950,6 +938,7 @@ async function demarrerCamera(id) {
     video = null;
   }
   demarrage = false;
+  if (!pret) { pret = true; debutIntro = millis(); debutPage = millis(); logoDepuis = millis(); }   // caméra accordée (ou refusée): le logo tombe
 }
 
 function arreterCamera() {
@@ -980,6 +969,8 @@ function lireCamera(maintenant) {
   dernierTempsVideo = video.currentTime;
   const ts = performance.now();
   const C = REGLAGES.camera;
+  stats.cadres++;
+  if (maintenant - stats.debut >= 1000) { stats.fps = stats.cadres; stats.fpsMain = stats.main; stats.cadres = 0; stats.main = 0; stats.debut = maintenant; }
 
   if (window.detecteurVisage) {
     try {
@@ -1005,22 +996,35 @@ function lireCamera(maintenant) {
       const r = window.detecteurMain.detectForVideo(video, ts);
       if (r.landmarks && r.landmarks.length) {
         const p = r.landmarks[0][9];                // base du majeur: représente la main
+        stats.main++;
         geste.hist.push({ t: maintenant, x: 1 - p.x, y: p.y });   // x en miroir, comme à l'écran
         geste.vue = maintenant;
         while (geste.hist.length && maintenant - geste.hist[0].t > C.main.duree) geste.hist.shift();
-        const a = geste.hist[0], b = geste.hist[geste.hist.length - 1];
-        const dx = b.x - a.x, dy = b.y - a.y;
-        geste.dx = dx;
-        if (!detourne && geste.hist.length > 3 && Math.abs(dx) > C.main.distance && Math.abs(dx) > Math.abs(dy) * 1.6 &&
-            maintenant - geste.dernier > C.main.verrou) {
-          balayer(dx < 0 ? 1 : -1);
-          geste.dernier = maintenant;
-          geste.hist = [];
-        }
+        evaluerGeste(maintenant);
       } else if (maintenant - geste.vue > C.main.trou) {
         geste.hist = [];                            // la détection clignote: on n'oublie le geste qu'après un vrai trou
       }
     } catch (e) { /* image perdue */ }
+  }
+}
+
+// Balayage: le plus grand écart horizontal de la main dans la fenêtre de temps, dans le sens du temps, assez horizontal.
+// Deux échantillons suffisent (un geste rapide n'en laisse que peu) et la tête peut regarder la main.
+function evaluerGeste(maintenant) {
+  const M = REGLAGES.camera.main, h = geste.hist;
+  let dx = 0, dy = 0;
+  for (let i = 0; i < h.length - 1; i++) {
+    for (let j = i + 1; j < h.length; j++) {
+      const d = h[j].x - h[i].x;
+      if (Math.abs(d) > Math.abs(dx)) { dx = d; dy = h[j].y - h[i].y; }
+    }
+  }
+  geste.dx = dx;
+  if (h.length < 2) return;
+  if (Math.abs(dx) > M.distance && Math.abs(dx) > Math.abs(dy) * 1.4 && maintenant - geste.dernier > M.verrou) {
+    balayer(dx < 0 ? 1 : -1);
+    geste.dernier = maintenant;
+    geste.hist = [];
   }
 }
 
@@ -1049,6 +1053,9 @@ function appliquerCamera(maintenant, dt) {
     else detourneDepuis = null;
     detourne = (detourneDepuis !== null && maintenant - detourneDepuis > G.delaiDetourne) ||
                (!vuRecent && presentDepuis !== null);
+    if (detourne && !detourneAvant) { focusAvant = focus; reprise = false; repriseVue = false; }     // la tête part: on retient le regard accumulé
+    if (!detourne && detourneAvant && presentDepuis !== null) { focus = focusAvant; reprise = true; repriseVue = false; }   // elle revient: délai, puis réouverture rapide
+    detourneAvant = detourne;
 
     // distance: trop près / bonne / trop loin
     const bonne = vuRecent && r >= V.tropLoin && r <= haut;
@@ -1056,13 +1063,12 @@ function appliquerCamera(maintenant, dt) {
     if (tropLoin) { if (reculeDepuis === null) reculeDepuis = maintenant; } else if (vuRecent) reculeDepuis = null;
     const recule = reculeDepuis !== null && maintenant - reculeDepuis > V.delaiRecule;
 
-    // placement: avant le "c'est bon", on guide jusqu'à X (aides pop-art et voix)
+    // placement: avant le "c'est bon", on guide jusqu'à X (aides pop-art)
     if (vuRecent && !valide) {
       let cle = 'parfait';
       if (r > 1.5) cle = 'recule'; else if (r > 1.25) cle = 'encore'; else if (r > haut) cle = 'presque';
       else if (r < V.tropLoin) cle = 'approche';
-      if (cle !== guideCle) { guideCle = cle; guideDepuis = maintenant; parler(REGLAGES.voix.phrases[cle]); }
-      else if (cle !== 'parfait' && maintenant - guideParle > REGLAGES.voix.repete) parler(REGLAGES.voix.phrases[cle]);
+      if (cle !== guideCle) { guideCle = cle; guideDepuis = maintenant; }
     }
     if (!valide) {
       if (bonne) {
@@ -1095,14 +1101,24 @@ function appliquerCamera(maintenant, dt) {
     else if (valideDepuis === null || maintenant - valideDepuis < P.arrivee) cible = 0;         // laisse la personne se poser
     else if (regardDepuis === null || maintenant - regardDepuis < G.delaiRetour) cible = 0;     // et rouvre seulement de face
     else if (!logoTombe) { logoTombe = true; logoDepuis = maintenant; }                         // les stores s'entrouvrent: le logo tombe
+    if (presentDepuis === null || recule) { reprise = false; repriseVue = false; }
     ouvertureCible = cible;
   }
 
-  // ouverture lissée: vitesse limitée, plus lente à l'ouverture qu'à la fermeture
-  let vitesse = P.vitesseOuvre;
-  if (ouvertureCible < ouvertureLisse) vitesse = presentDepuis === null ? P.vitesseDepart : P.vitesseFerme;
-  if (manuel || !video) vitesse *= 4;                                                           // molette et flèches: plus vif
-  const voulu = (ouvertureCible - ouvertureLisse) * (ouvertureCible < ouvertureLisse ? 3.5 : 1.6);   // ralentit en arrivant, plus net à la fermeture
+  // ouverture lissée, à vitesse limitée. À l'ouverture la vitesse part lentement puis accélère tant que la demande dure
+  // (regard long, rapprochement): `elan` monte de 0 à 1 en `rampe` ms. La fermeture est rapide, et la réouverture après un
+  // détour de la tête l'est aussi (jusqu'au niveau d'avant).
+  const ferme = ouvertureCible < ouvertureLisse - 0.01, monte = ouvertureCible > ouvertureLisse + 0.01;
+  if (reprise && ouvertureCible > ouvertureLisse + 0.03) repriseVue = true;
+  if (reprise && repriseVue && ouvertureLisse >= ouvertureCible - 0.03) { reprise = false; repriseVue = false; }
+  if (monte) elan = Math.min(1, elan + dt * 1000 / P.rampe);
+  else if (ferme) elan = 0;
+  else elan = Math.max(0, elan - dt * 1000 / P.rampe);
+  let vitesse = P.vitesseOuvre + (P.vitesseMax - P.vitesseOuvre) * elan * elan;
+  if (reprise) vitesse = P.vitesseReprise;
+  if (ferme) vitesse = presentDepuis === null ? P.vitesseDepart : P.vitesseFerme;
+  if (manuel || !video) vitesse = P.vitesseMax * 1.5;                                           // molette et flèches: vif
+  const voulu = (ouvertureCible - ouvertureLisse) * (ferme ? 3.5 : 3);                          // ralentit en arrivant
   ouvertureLisse += constrain(voulu, -vitesse, vitesse) * dt;
 }
 
@@ -1120,7 +1136,7 @@ function etatCamera() {
   if (!window.detecteurVisage) return 'détecteur: chargement...';
   const vu = millis() - visage.vu < V.perdu;
   return 'caméra ' + (cameras.length ? (cameras.findIndex(c => c.id === cameraId) + 1) + '/' + cameras.length : '') +
-         '   visage ' + (vu ? nf(visage.largeur, 1, 3) : 'non vu') + '   X ' + nf(V.depart, 1, 3) + (vu ? '   r ' + nf(visage.largeur / V.depart, 1, 2) : '');
+         '   visage ' + (vu ? nf(visage.largeur, 1, 3) : 'non vu') + '   X ' + nf(V.depart, 1, 3) + (vu ? '   r ' + nf(visage.largeur / V.depart, 1, 2) : '') + '   image ' + stats.fps + '/s';
 }
 
 function etatInteraction() {
@@ -1128,14 +1144,14 @@ function etatInteraction() {
   return 'état ' + etat + '   présent ' + present + '   placé ' + (valide ? 'oui' : 'non') + '   aide ' + guideCle +
          '   tête ' + (detourne ? 'détournée' : 'de face') + ' (' + nf(visage.yaw, 1, 2) +
          ')   focus ' + nf(focus, 1, 2) + '   ouverture ' + nf(ouvertureLisse, 1, 2) + ' > ' + nf(ouvertureCible, 1, 2) +
-         '   titre ' + titreMode;
+         '   titre ' + titreMode + '   son ' + Math.round(sonNiveau * 100) + '%';
 }
 
 function etatMain() {
   const C = REGLAGES.camera.main, maintenant = millis();
   if (!window.detecteurMain) return 'main: détecteur non chargé';
-  return 'main ' + (maintenant - geste.vue < 400 ? 'vue' : 'non vue') + '   dx ' + nf(geste.dx, 1, 2) + ' / ' + nf(C.distance, 1, 2) +
-         (maintenant - geste.dernier < 1500 ? '   BALAYAGE!' : '');
+  return 'main ' + (maintenant - geste.vue < 400 ? 'vue' : 'non vue') + ' (' + stats.fpsMain + '/s)   dx ' + nf(geste.dx, 1, 2) + ' / ' + nf(C.distance, 1, 2) +
+         '   balayages ' + nbBalayages + (maintenant - geste.dernier < 1500 ? '   BALAYAGE!' : '');
 }
 
 function dessinerApercu() {
@@ -1150,7 +1166,7 @@ function dessinerApercu() {
   ctx.restore();
   noFill(); stroke(255, 120); strokeWeight(1);
   rect(width - 20 - w, 20, w, h);
-  const pw = 340, ph = 168, px = width - 20 - pw, py = 20 + h + 6;
+  const pw = 340, ph = 200, px = width - 20 - pw, py = 20 + h + 6;
   noStroke(); fill(0, 220); rect(px, py, pw, ph, 6);          // fond sombre: lisible sur les stores clairs
   fill(255); textSize(12); textAlign(LEFT, TOP);
   const entete = 'Dopamine ' + VERSION.numero + '   build ' + (buildInfo || document.lastModified);
