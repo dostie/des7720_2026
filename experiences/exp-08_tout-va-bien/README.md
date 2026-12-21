@@ -1,7 +1,7 @@
 # exp-08, Dopamine (Tout va bien?!)
 
 ## Intention de design
-Reprise de Store, avec une autre entrée: l'approche au lieu du balayage. Une fenêtre plein pied, stores fermés. En s'approchant, les lattes s'entrouvrent sur un écran de nouvelles qui ne s'arrête jamais. Un balayage fait passer à la suivante, toujours un peu plus alarmante. De temps en temps, au hasard, une image douce arrive (un bébé, un champ de fleurs). Un compteur discret sur le rebord additionne le temps passé devant la fenêtre.
+Reprise de Store, avec une autre entrée: l'approche au lieu du balayage. Une fenêtre plein pied, stores fermés. En s'approchant, les lattes s'entrouvrent sur un écran de nouvelles qui ne s'arrête jamais. Un balayage fait passer à la suivante, toujours un peu plus alarmante. De temps en temps, au hasard, une image douce arrive (un bébé, un champ de fleurs). Un petit compteur, dans un coin de la vitre, additionne le temps passé devant la fenêtre.
 
 Le propos: reproduire en grand format la mécanique des algorithmes de réseaux sociaux, qui carburent au sensationnalisme et à la colère (vrais ou faux), avec la récompense variable pour faire rester. Pendant ce temps, on regarde moins ce qui nous entoure.
 
@@ -12,7 +12,7 @@ Le propos: reproduire en grand format la mécanique des algorithmes de réseaux 
 - **Clips**: `medias.json` liste les clips du dépôt (sous licence ouverte). Les clips non redistribuables vont dans `assets/local/` et se listent dans `medias.local.json` (même forme, noms de fichiers seulement); git les ignore, la page les charge depuis l'ordinateur. Sources, auteurs et licences: `CREDITS.md`.
 - **Stores**: des lattes à ressort reliées entre elles (comme dans Store). Fermées, elles portent le titre.
 - **Balayage**: balayer la main à l'horizontale devant la caméra (la base du majeur doit traverser 30 % de l'image en moins de 0,6 s), ou glisser vite à la souris, ou flèches gauche/droite, ou espace. La nouvelle glisse hors du cadre, la suivante entre.
-- **Intensité** (0 à 1): ce que l'algorithme croit que la personne veut. Elle monte à chaque balayage, plus vite si la personne est restée plus de 3 s sur la nouvelle, et ne redescend pas. Elle gouverne la teinte rouge, la taille du bandeau, la vitesse du ticker, le niveau des titres, la secousse de l'image, et à partir de 0,65 le VRAI? / FAUX? change tout seul.
+- **Intensité** (0 à 1): ce que l'algorithme croit que la personne veut. Elle monte à chaque balayage, plus vite si la personne est restée plus de 3 s sur la nouvelle, et ne redescend pas. Elle gouverne la teinte rouge, la vitesse de la bande défilante, le niveau des titres et la secousse de l'image.
 - **Récompense variable**: après au moins 2 nouvelles, à chaque balayage une chance sur 5 environ qu'une image douce arrive; garantie au bout de 9. Jamais deux de suite. L'intensité ne redescend pas après (`retombee: 0`), c'est un réglage à essayer.
 - **Compteur**: tourne tant que les stores sont assez ouverts (`seuilRegard`).
 - Tous les réglages sont dans `REGLAGES`, en haut de `sketch.js`. Touches: `a` aide (version, build, intensité, état de la caméra), `c` calibrer la distance, `k` autre caméra, `v` aperçu de la caméra, `f` plein écran, `r` recommencer.
@@ -42,7 +42,8 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 | v8 | Essai d'un astérisque pop-art accroché au A du logo, retiré: l'étoile ne se lit pas comme un astérisque; le logo reste celui de la v7 | | |
 | v9 | Écran noir jusqu'à la caméra, puis le logo tombe; distance maximale 1 m, visage plein cadre = ouverture maximale; ouverture en rampe d'accélération; tête tournée: fermeture rapide, délai, réouverture rapide; trois invitations seulement, stores refermés; balayage plus tolérant avec diagnostics; voix retirée; son de la vidéo selon l'ouverture; clips de test | | |
 | v10 | Tête tournée mesurée par rapport à la position de face (neutre apprise pendant le "c'est bon", ou touche c) avec hystérésis; visage plein cadre plafonné à une largeur absolue (`pleinMax`) et ouverture par la distance qui monte plus tôt; le logo tombe et reste pendant l'intro avant les aides | | |
-| v11 | Clips locaux non redistribuables (`assets/local/`, `medias.local.json`), ignorés par git; `CREDITS.md` pour les sources et licences | | |
+| v11 | Clips locaux non redistribuables (`assets/local/`, `medias.local.json`), ignorés par git; `CREDITS.md` pour les sources et licences | | `e1d8450` |
+| v12 | Interaction repensée d'après la capture de séance: plus de calibrage; le logo pulse sans personne et tombe quand la personne est bien placée; stores mi-fermés, puis 3 s de regard ou approche ouvrent à 100 % (lent puis rapide); ils ne se referment que si la tête pivote; vidéo en boucle puis enchaînée au-delà de 50 %; son à 10 % minimum; balayage haut-bas ou gauche-droite sans animer les stores; plus de VRAI/FAUX, d'accroches ni de rebord gris | | |
 
 ## Suite prévue
 - Réaction du visage (surprise, froncement) pour nourrir l'intensité, avec les blendshapes du détecteur de visage.
