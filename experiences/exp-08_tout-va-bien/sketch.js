@@ -12,8 +12,9 @@
 //   positif = tirage au hasard après quelques nouvelles, jamais deux de suite (récompense variable)
 
 const VERSION = {
-  numero: 'v14',
+  numero: 'v15',
   modifs: [
+    'plus de silence: un son d\'ambiance couvre aussi les images, les clips sans piste ou à piste vide, et l\'attente de détection',
     'le logo Dopamine tombe seul 3,5 s avant les consignes de distance; les stores s\'ouvrent plus vite quand on s\'approche; reculer après le 100 % referme les stores en proportion de la distance, et le son baisse très lentement',
     'le logo tombe 3 s après la caméra avec un jingle synthétisé style années 80; trop près: un logo demande de reculer; tête tournée: un titre provocateur tombe, puis le défilement reprend',
     'les clips muets reçoivent une bande son d\'ambiance (assets/sons/)',
@@ -140,8 +141,8 @@ const REGLAGES = {
     presence: {
       logoSeul: 3500,         // ms: le logo Dopamine reste seul après sa chute, avant les consignes de distance (et avant de valider le placement)
       approcheVitesse: 2.0,   // s'approcher accélère l'ouverture: vitesse x (1 + ceci) quand la personne est tout près
-      reculLoin: 0.70,        // une fois les stores à 100 %, reculer les referme: fermés quand la largeur du visage tombe à cette part de celle du placement
-      reculPlein: 0.92,       // ... et ouverts à 100 % à cette part de la largeur du placement (petite marge contre le tremblement)
+      reculLoin: 0.50,        // une fois les stores à 100 %, reculer les referme: fermés quand la largeur du visage tombe à cette part de celle du placement
+      reculPlein: 0.80,       // ... et ouverts à 100 % à cette part de la largeur du placement (marge large: tourner la tête ou se balancer ne ferme pas)
       vitesseRecul: 0.6,      // part d'ouverture par seconde quand les stores se referment parce que la personne recule: tranquille
       intro: 3000,            // ms après la caméra: on voit les stores fermés et la vidéo défiler avec le son, puis le logo tombe (avec le jingle)
       annonceEntree: 1500,    // ms: un logo d'annonce tombe et rebondit
@@ -239,6 +240,7 @@ let tropPres = false, tropPresDepuis = null;
 let detourneT = 0;          // moment où la tête s'est tournée
 let introFaite = false;     // le logo est tombé une première fois, avec le jingle
 let audioCtx = null;        // jingle synthétisé (aucun fichier)
+let memoMuet = {};   // clip (adresse) -> vrai s'il n'a pas de son: au 2e passage, pas d'attente
 let sonsPool = [], ambiance = null, ambianceDe = null;   // bande son ajoutée aux clips muets
 let armee = false;          // les stores se sont ouverts une fois: ils pourront se refermer sur une accroche
 let guideCle = '';          // aide affichée tant que la personne n'est pas placée
@@ -343,7 +345,11 @@ function gererLecture(ouverture, maintenant) {
   if (!cur) return;
   if (cur.video) {
     const el = cur.video.elt;
-    if (cur.muet === undefined && el.currentTime > 1 && el.readyState >= 2) cur.muet = !aSon(el);   // clip sans son?
+    if (cur.muet === undefined) {                                                                     // clip sans son? (ou piste vide)
+      const cle = el.currentSrc;
+      if (cle in memoMuet) cur.muet = memoMuet[cle];                                                  // déjà vu: réponse immédiate
+      else if (el.currentTime > 1 && el.readyState >= 2) { cur.muet = !aSon(el); memoMuet[cle] = cur.muet; }
+    }
     el.loop = !enchaine;
     if (!enchaine && el.ended) el.play();
     if (enchaine && el.ended) balayer(1, 'x');
@@ -627,7 +633,8 @@ function majSon(ouverture) {
     }
   });
   // clip muet: on lui ajoute une bande son d'ambiance (un des sons de assets/sons/), au même volume que le son des vidéos
-  const muet = cur && cur.video && cur.muet === true && sonsPool.length && S.active && sonPermis;
+  // pas de silence: image, clip sans piste, piste vide, et le temps de savoir si le clip a du son (cur.muet inconnu) reçoivent un son d'ambiance
+  const muet = cur && (!cur.video || cur.muet !== false) && sonsPool.length && S.active && sonPermis;
   if (muet) {
     if (!ambiance || ambianceDe !== cur) {
       if (ambiance) ambiance.pause();
@@ -640,7 +647,10 @@ function majSon(ouverture) {
 
 // Vrai si le clip a une piste son (Chrome: octets audio décodés; Firefox et Safari: leurs propriétés)
 function aSon(el) {
-  if (typeof el.webkitAudioDecodedByteCount === 'number') return el.webkitAudioDecodedByteCount > 0;
+  if (typeof el.webkitAudioDecodedByteCount === 'number') {
+    // une piste vide (silence numérique) pèse environ 150 octets/s contre 8000 et plus pour un vrai son: seuil à 2000
+    return el.webkitAudioDecodedByteCount / Math.max(el.currentTime, 1) > 2000;
+  }
   if (typeof el.mozHasAudio === 'boolean') return el.mozHasAudio;
   if (el.audioTracks) return el.audioTracks.length > 0;
   return true;
