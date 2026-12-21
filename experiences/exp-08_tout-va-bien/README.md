@@ -40,6 +40,7 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 | v7 | Aides pop-art pour reculer jusqu'à la distance de départ X (RECULEZ!, C'EST BON!) et voix, puis approche ou regard long qui ouvre; recul et tête tournée referment; accroches seulement stores fermés; balayage de la main plus tolérant; panneau de test lisible; thème clair ou sombre selon le système (touche t) | | |
 | v8 | Essai d'un astérisque pop-art accroché au A du logo, retiré: l'étoile ne se lit pas comme un astérisque; le logo reste celui de la v7 | | |
 | v9 | Écran noir jusqu'à la caméra, puis le logo tombe; distance maximale 1 m, visage plein cadre = ouverture maximale; ouverture en rampe d'accélération; tête tournée: fermeture rapide, délai, réouverture rapide; trois invitations seulement, stores refermés; balayage plus tolérant avec diagnostics; voix retirée; son de la vidéo selon l'ouverture; clips de test | | |
+| v10 | Tête tournée mesurée par rapport à la position de face (neutre apprise pendant le "c'est bon", ou touche c) avec hystérésis; visage plein cadre plafonné à une largeur absolue (`pleinMax`) et ouverture par la distance qui monte plus tôt; le logo tombe et reste pendant l'intro avant les aides | | |
 
 ## Suite prévue
 - Réaction du visage (surprise, froncement) pour nourrir l'intensité, avec les blendshapes du détecteur de visage.

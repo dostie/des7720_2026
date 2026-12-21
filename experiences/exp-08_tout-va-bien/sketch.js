@@ -12,8 +12,11 @@
 //   positif = tirage au hasard après quelques nouvelles, jamais deux de suite (récompense variable)
 
 const VERSION = {
-  numero: 'v9',
+  numero: 'v10',
   modifs: [
+    'tête tournée mesurée par rapport à la position de face (neutre apprise pendant le "c\'est bon", ou touche c), avec hystérésis',
+    'le visage plein cadre est plafonné à une largeur absolue (pleinMax) et l\'ouverture par la distance monte plus tôt',
+    'le logo tombe et reste pendant l\'intro, avant les aides de distance',
     'écran noir jusqu\'à ce que la caméra soit accordée, puis le logo tombe, puis les aides de distance; plus de voix (le son est réservé à la vidéo)',
     'distance maximale X = 1 m (personne visible de la tête à la mi-torse); un visage plein cadre ouvre les stores au maximum',
     'ouverture en rampe d\'accélération (regard long, rapprochement); tête tournée: fermeture rapide, délai, puis réouverture rapide',
@@ -102,6 +105,7 @@ const REGLAGES = {
       tolerance: 0.14,        // part autour de X comptée comme "bonne distance"; plus près = approche, plus loin = trop loin
       tropLoin: 0.8,          // sous cette part de X (environ 1,25 m): trop loin, les stores se referment, l'aide dit d'approcher
       pres: 4.0,              // multiple de X où le visage est plein cadre: ouverture maximale (environ 25 cm)
+      pleinMax: 0.48,         // largeur du visage (part de l'image) plafonnant ce plein cadre: si X est grand, 4 X serait hors d'atteinte
       place: 900,             // ms à la bonne distance pour valider la position
       delaiRecule: 500,       // ms trop loin avant que les stores se referment
       lissage: 0.25,          // 0 = très lissé, 1 = brut
@@ -115,7 +119,7 @@ const REGLAGES = {
     },
     manuelle: 2000,           // ms pendant lesquelles molette et flèches l'emportent sur la caméra
     presence: {
-      intro: 2800,            // ms après le clic: stores fermés, on entrevoit l'image entre les lattes
+      intro: 3200,            // ms après la caméra: stores fermés, le logo tombe et reste, on entrevoit l'image entre les lattes
       arrivee: 1800,          // ms entre "c'est bon" et l'entrouverture des stores
       entrouvre: 0.14,        // ouverture de départ: les stores s'entrouvrent légèrement et le logo tombe
       absence: 3500,          // ms sans visage avant de considérer que la personne est partie (le logo tombe)
@@ -127,7 +131,8 @@ const REGLAGES = {
       vitesseDepart: 0.2      // quand la personne part: les stores se referment gentiment
     },
     regard: {
-      seuilTete: 0.13,        // rotation de la tête (nez décalé / largeur du visage) au-delà de laquelle elle est détournée
+      seuilTete: 0.13,        // écart de rotation de la tête (nez décalé / largeur du visage) par rapport à la position de face: détournée au-delà
+      seuilRetour: 0.08,      // hystérésis: une fois détournée, la tête doit revenir sous cet écart pour être de face
       delaiDetourne: 250,     // ms de tête détournée avant de refermer (vite)
       delaiRetour: 1500,      // ms de tête de face avant de rouvrir (puis la réouverture est rapide)
       delaiFocus: 1200,       // ms de regard avant que le temps de focus commence à ouvrir
@@ -163,7 +168,7 @@ let dernierTemps = 0;
 // caméra
 let video = null, flux = null, cameras = [], cameraId = null;
 let erreurCamera = '', demarrage = false, dernierTempsVideo = -1;
-let visage = { largeur: 0, vu: -9999, yaw: 0 };
+let visage = { largeur: 0, vu: -9999, yaw: 0, yawZero: 0 };   // yawZero: la tête de face, apprise pendant le placement
 let histLargeur = [];       // dernières largeurs brutes: la médiane absorbe les sauts de position
 let geste = { hist: [], dernier: -9999, vue: -9999, dx: 0 };
 let derniereManuelle = -9999;
@@ -254,6 +259,7 @@ function draw() {
   } else {
     titreMode = armee ? 'invitation' : 'aucun'; // seulement stores refermés devant la personne: une invitation
   }
+  if (maintenant - debutIntro < REGLAGES.camera.presence.intro) titreMode = 'logo';   // le logo tombe et reste avant les aides de distance
   majSon(ouverture);
 
   // contenu derrière les lattes, rogné à la vitre
@@ -1049,7 +1055,9 @@ function appliquerCamera(maintenant, dt) {
     }
 
     // tête détournée (nez décalé) ou visage perdu alors que la personne était là
-    if (vuRecent && Math.abs(visage.yaw) > G.seuilTete) { if (detourneDepuis === null) detourneDepuis = maintenant; }
+    const ecartTete = Math.abs(visage.yaw - visage.yawZero);                   // par rapport à la position de face de cette personne
+    const seuilTete = detourneDepuis !== null ? G.seuilRetour : G.seuilTete;   // hystérésis: sortir est plus facile qu'entrer
+    if (vuRecent && ecartTete > seuilTete) { if (detourneDepuis === null) detourneDepuis = maintenant; }
     else detourneDepuis = null;
     detourne = (detourneDepuis !== null && maintenant - detourneDepuis > G.delaiDetourne) ||
                (!vuRecent && presentDepuis !== null);
@@ -1068,11 +1076,12 @@ function appliquerCamera(maintenant, dt) {
       let cle = 'parfait';
       if (r > 1.5) cle = 'recule'; else if (r > 1.25) cle = 'encore'; else if (r > haut) cle = 'presque';
       else if (r < V.tropLoin) cle = 'approche';
-      if (cle !== guideCle) { guideCle = cle; guideDepuis = maintenant; }
+      if (cle !== guideCle) { guideCle = cle; guideDepuis = Math.max(maintenant, debutIntro + P.intro); }   // les aides attendent la fin de l'intro
     }
     if (!valide) {
       if (bonne) {
-        if (placeDepuis === null) placeDepuis = maintenant;
+        if (placeDepuis === null) { placeDepuis = maintenant; visage.yawZero = visage.yaw; }
+        else visage.yawZero += (visage.yaw - visage.yawZero) * 0.15;    // pendant le "ne bougez plus", la personne regarde la fenêtre: sa tête de face
         if (maintenant - placeDepuis > V.place) { valide = true; valideDepuis = maintenant; }
       } else if (vuRecent) placeDepuis = null;
     } else if (!armee && recule) {
@@ -1091,8 +1100,9 @@ function appliquerCamera(maintenant, dt) {
 
     // approcher: l'ouverture monte à partir du bord proche de la zone de départ, jusqu'à `pres` fois X
     if (vuRecent) {
-      const t = constrain((visage.largeur - X * haut) / (X * V.pres - X * haut), 0, 1);
-      cibleDist = 0.95 * t * t * (3 - 2 * t);
+      const bas = X * haut, plein = Math.max(Math.min(X * V.pres, V.pleinMax), bas + 0.05);   // plein cadre, plafonné: atteignable
+      const t = constrain((visage.largeur - bas) / (plein - bas), 0, 1);
+      cibleDist = 0.95 * (1 - Math.pow(1 - t, 1.8));                                          // monte tôt, puis se calme
     }
     const f = 0.95 * focus * focus * (3 - 2 * focus);
     let cible = Math.max(cibleDist, f, P.entrouvre);
@@ -1126,6 +1136,7 @@ function appliquerCamera(maintenant, dt) {
 function calibrer() {
   if (millis() - visage.vu > REGLAGES.camera.visage.perdu) return;
   REGLAGES.camera.visage.depart = visage.largeur;   // la position actuelle devient la distance de départ X
+  visage.yawZero = visage.yaw;                      // et la tête de face
 }
 
 function etatCamera() {
@@ -1142,7 +1153,7 @@ function etatCamera() {
 function etatInteraction() {
   const present = presentDepuis === null ? 'non' : nf((millis() - presentDepuis) / 1000, 1, 1) + ' s';
   return 'état ' + etat + '   présent ' + present + '   placé ' + (valide ? 'oui' : 'non') + '   aide ' + guideCle +
-         '   tête ' + (detourne ? 'détournée' : 'de face') + ' (' + nf(visage.yaw, 1, 2) +
+         '   tête ' + (detourne ? 'détournée' : 'de face') + ' (' + nf(visage.yaw - visage.yawZero, 1, 2) +
          ')   focus ' + nf(focus, 1, 2) + '   ouverture ' + nf(ouvertureLisse, 1, 2) + ' > ' + nf(ouvertureCible, 1, 2) +
          '   titre ' + titreMode + '   son ' + Math.round(sonNiveau * 100) + '%';
 }
