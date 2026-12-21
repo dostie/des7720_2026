@@ -31,19 +31,32 @@ Depuis la racine du repo: `npm run dev`, puis http://localhost:5500/experiences/
 ## Variantes
 | Version | Changement | Effet observé | Commit |
 |---|---|---|---|
-| v0 | Cadre, stores à ressort, nouvelles de remplacement, intensité, récompense variable, compteur | | |
-| v1 | Plus de montant ni de cordon au centre; lattes fermées qui laissent filtrer l'image (`plafond` 0,9); titre pop-art années 80 | | |
-| v2 | Titre DOPAMINE sur l'explosion pop-art, TOUT VA BIEN ?! en bandeau dessous (`titre`, `sousTitre`) | | |
-| v3 | DOPAMINE sur deux rangées; TOUT VA BIEN ?! remplace SUPER FLASH! sur l'autocollant, plus de bandeau | | |
-| v4 | Caméra: distance du visage ouvre les stores, balayage de la main, calibrage (c), choix de caméra (k), aperçu (v) | | |
-| v5 | Quand personne n'est devant la fenêtre, le titre défile en accroches marketing brutales (`accroches`), avec couleurs et étiquettes qui changent | | |
-| v6 | Écran d'accueil (la caméra se demande au clic), intro avant l'ouverture, ouverture lente et sans saut, regard de face qui ouvre, tête tournée qui referme, accroches seulement à la fermeture, logo seulement quand la personne part | | |
-| v7 | Aides pop-art pour reculer jusqu'à la distance de départ X (RECULEZ!, C'EST BON!) et voix, puis approche ou regard long qui ouvre; recul et tête tournée referment; accroches seulement stores fermés; balayage de la main plus tolérant; panneau de test lisible; thème clair ou sombre selon le système (touche t) | | |
-| v8 | Essai d'un astérisque pop-art accroché au A du logo, retiré: l'étoile ne se lit pas comme un astérisque; le logo reste celui de la v7 | | |
-| v9 | Écran noir jusqu'à la caméra, puis le logo tombe; distance maximale 1 m, visage plein cadre = ouverture maximale; ouverture en rampe d'accélération; tête tournée: fermeture rapide, délai, réouverture rapide; trois invitations seulement, stores refermés; balayage plus tolérant avec diagnostics; voix retirée; son de la vidéo selon l'ouverture; clips de test | | |
-| v10 | Tête tournée mesurée par rapport à la position de face (neutre apprise pendant le "c'est bon", ou touche c) avec hystérésis; visage plein cadre plafonné à une largeur absolue (`pleinMax`) et ouverture par la distance qui monte plus tôt; le logo tombe et reste pendant l'intro avant les aides | | |
+| v0 | Cadre, stores à ressort, nouvelles de remplacement, intensité, récompense variable, compteur | | `c494bd9` |
+| v1 | Plus de montant ni de cordon au centre; lattes fermées qui laissent filtrer l'image (`plafond` 0,9); titre pop-art années 80 | | `45a725b` |
+| v2 | Titre DOPAMINE sur l'explosion pop-art, TOUT VA BIEN ?! en bandeau dessous (`titre`, `sousTitre`) | | `b011991` |
+| v3 | DOPAMINE sur deux rangées; TOUT VA BIEN ?! remplace SUPER FLASH! sur l'autocollant, plus de bandeau | | `24ee4d1` |
+| v4 | Caméra: distance du visage ouvre les stores, balayage de la main, calibrage (c), choix de caméra (k), aperçu (v) | | `ea52ea2` |
+| v5 | Quand personne n'est devant la fenêtre, le titre défile en accroches marketing brutales (`accroches`), avec couleurs et étiquettes qui changent | | `c19d6a2` |
+| v6 | Écran d'accueil (la caméra se demande au clic), intro avant l'ouverture, ouverture lente et sans saut, regard de face qui ouvre, tête tournée qui referme, accroches seulement à la fermeture, logo seulement quand la personne part | | `afff9f1` |
+| v7 | Aides pop-art pour reculer jusqu'à la distance de départ X (RECULEZ!, C'EST BON!) et voix, puis approche ou regard long qui ouvre; recul et tête tournée referment; accroches seulement stores fermés; balayage de la main plus tolérant; panneau de test lisible; thème clair ou sombre selon le système (touche t) | | `fe724a5` |
+| v8 | Essai d'un astérisque pop-art accroché au A du logo, retiré: l'étoile ne se lit pas comme un astérisque; le logo reste celui de la v7 | | `f6f3f79`, `4d57860` |
+| v9 | Écran noir jusqu'à la caméra, puis le logo tombe; distance maximale 1 m, visage plein cadre = ouverture maximale; ouverture en rampe d'accélération; tête tournée: fermeture rapide, délai, réouverture rapide; trois invitations seulement, stores refermés; balayage plus tolérant avec diagnostics; voix retirée; son de la vidéo selon l'ouverture; clips de test | | `57254f3` |
+| v10 | Tête tournée mesurée par rapport à la position de face (neutre apprise pendant le "c'est bon", ou touche c) avec hystérésis; visage plein cadre plafonné à une largeur absolue (`pleinMax`) et ouverture par la distance qui monte plus tôt; le logo tombe et reste pendant l'intro avant les aides | | `2305061` |
 | v11 | Clips locaux non redistribuables (`assets/local/`, `medias.local.json`), ignorés par git; `CREDITS.md` pour les sources et licences | | `e1d8450` |
-| v12 | Interaction repensée d'après la capture de séance: plus de calibrage; le logo pulse sans personne et tombe quand la personne est bien placée; stores mi-fermés, puis 3 s de regard ou approche ouvrent à 100 % (lent puis rapide); ils ne se referment que si la tête pivote; vidéo en boucle puis enchaînée au-delà de 50 %; son à 10 % minimum; balayage haut-bas ou gauche-droite sans animer les stores; plus de VRAI/FAUX, d'accroches ni de rebord gris | | `c4aead2` |
+| v12 | Interaction repensée d'après la capture de séance: plus de calibrage; le logo pulse sans personne et tombe quand la personne est bien placée; stores mi-fermés, puis 3 s de regard ou approche ouvrent à 100 % (lent puis rapide); ils ne se referment que si la tête pivote; vidéo en boucle puis enchaînée au-delà de 50 %; son à 10 % minimum; balayage haut-bas ou gauche-droite sans animer les stores; plus de VRAI/FAUX, d'accroches ni de rebord gris | | `05b2531` |
+
+## Transparence sur l'assistance
+
+Le concept, la direction artistique, les titres, les règles d'interaction et toutes les décisions de design sont de Sébastien Dostie. Il a aussi testé chaque version devant la caméra et orienté la suite à partir de ses observations. Claude (Anthropic, modèle Sonnet 5.5) a assisté sur le plan technique:
+
+- écriture et révision du code p5.js et de l'intégration de MediaPipe (distance du visage, direction de la tête, balayage de la main), à partir des règles décrites par l'auteur;
+- organisation des fichiers: structure du dossier, manifestes `medias.json` et `medias.local.json`, page d'aperçu des clips;
+- traitement des clips avec ffmpeg: extraits, cadrages, normalisation du son, retrait des métadonnées, floutage de l'adresse sur les enveloppes;
+- tenue de `CREDITS.md` d'après les sources indiquées par l'auteur, sans vérification indépendante des licences;
+- rédaction des messages de commit et du tableau d'historique, relus et validés par l'auteur avant chaque commit;
+- vérifications de confidentialité avant publication.
+
+Claude n'a ni commité ni publié sans l'accord explicite de l'auteur.
 
 ## Suite prévue
 - Réaction du visage (surprise, froncement) pour nourrir l'intensité, avec les blendshapes du détecteur de visage.

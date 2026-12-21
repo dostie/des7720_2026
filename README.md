@@ -42,3 +42,7 @@ Thème de la partie 2: **le code comme matière**. Le code (p5.js) sert à fabri
 ## Jalons
 
 Voir `docs/calendrier.md`. Les jalons sont marqués par des tags Git (`video-v1`, `final-v1`).
+
+## Transparence sur l'assistance
+
+Code, organisation des fichiers, traitement des clips et rédaction des commits réalisés avec l'aide de Claude (Anthropic); concept, design et décisions: Sébastien Dostie. Le détail est dans le README de chaque expérimentation (voir `experiences/exp-08_tout-va-bien/README.md`).
