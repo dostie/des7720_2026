@@ -1,6 +1,6 @@
 # Journal de bord, DES7720 partie 2
 
-Un seul fil chronologique qui traverse tous les journaux (cours, expérimentations, synthèse de semaine, cheminement). Les journaux d'origine restent intacts: chaque entrée ci-dessous renvoie à sa source. Les phrases entre guillemets viennent de mes notes. Les étiquettes et les thèmes sont des hypothèses de lecture, à confirmer ou à corriger.
+Un seul fil chronologique qui traverse tous les journaux (cours, expérimentations, synthèse de semaine, cheminement). Les journaux d'origine restent intacts: chaque entrée ci-dessous renvoie à sa source. Les phrases entre guillemets viennent de mes notes (orthographe corrigée). Les étiquettes et les thèmes sont des hypothèses de lecture, à confirmer ou à corriger.
 
 Étiquettes: `friction` `fatigue` `dévoilement` `capteur` `visage` `délai` `son` `méthode` `ancrage`
 
@@ -22,8 +22,9 @@ Source: [cours 1](2026-11-16_cours-01.md)
 Source: [cours 2](2026-11-23_cours-02.md)
 - Thème: friction et résistance. Exercice 3 (conditions, animations et sons).
 - Inspiration: James Murphy (LCD Soundsystem), le son désagréable des tourniquets du métro de New York, transformé en ensemble harmonique et mélodie.
+- Deuxième contact avec p5.js, à la recherche de repères. Je me dis déjà qu'en quatre cours, il est impossible d'absorber la syntaxe et toutes les bibliothèques: j'utiliserai un agent pour le code, l'intégration et le déploiement, et je garde l'idéation, la conception et l'itération.
 - Les sections intention, effet, accident et prochaine piste de l'exercice 3 ne sont pas remplies.
-- Étiquettes: `friction` `son`
+- Étiquettes: `friction` `son` `méthode`
 
 ## Semaine 3
 
@@ -35,17 +36,23 @@ Source: [cours 3](2026-11-30_cours-03.md)
 - Exercice 4 (délais et boucles) et exp-01 (friction). Le journal d'exp-01 est un squelette vide, comme son README.
 - Étiquettes: `friction` `délai`
 
+![Tableau blanc, sujet 01: app de rencontre, swipe](media/app-rencontre_swipe-shred_flou.jpg)
+
+![Tableau blanc, sujet 02: app de musique, ad-lib randomizer](media/app-musique_ad-lib-randomizer_flou.jpg)
+
 ### 6 décembre, Harpe (autonome)
 Source: [Harpe](2026-12-06_exp-harpe.md)
 - Une corde tendue entre deux pincements, puis jouée avec les doigts ou d'une seule main.
 - Premier test filmé: chaque main traçait sa ligne séparément, alors que je voulais deux pincements pour une corde. Corrigé en v1.
 - Une main ouverte qui balaie l'écran efface tout.
+- Mise de côté après le 6 décembre, sans suite pour l'instant: « j'y reviendrai un jour ». Elle revient au cours 5 avec la piste du zip-it.
 - Étiquettes: `capteur` `son`
 
 ### 6 décembre, Viewfinder (autonome)
-Source: [cheminement](cheminement.md), README de `experiences/exp-02_viewfinder/` (pas de journal propre)
+Source: [Viewfinder](2026-12-06_exp-viewfinder.md)
 - Deux mains en L forment un cadre, comme un chef opérateur, qui ouvre une fenêtre dans le noir. C'est l'idée du cours 1, enfin avec la caméra.
 - Le cadre se pose, se déplace au pincement, s'étire par les coins.
+- Première expérimentation avec MediaPipe et début de ma recherche sur cadrer un regard: la souche de Voyeur, puis de Store, Décape et Dopamine.
 - Étiquettes: `dévoilement` `capteur`
 
 ### 6 décembre, Voyeur (autonome)
@@ -59,11 +66,10 @@ Source: [Voyeur](2026-12-06_exp-voyeur.md)
 
 ## Semaine 4
 
-### 7 décembre, cours 4 (en classe)
+### 7 décembre, cours 4 (absent)
 Source: [cours 4](2026-12-07_cours-04.md)
 - Thème: tester une interaction. Atelier: une fonction par état.
-- Observations, inspirations et idéation: vides.
-- Étiquettes: `méthode`
+- Cours manqué, rien à signaler.
 
 ### 13 décembre, Store et Store vertical (autonome)
 Source: [Store](2026-12-13_exp-store.md)
@@ -86,7 +92,7 @@ Source: [Décape](2026-12-13_exp-decape.md)
 ### 14 décembre, cours 5, présentation des projets (en classe)
 Source: [cours 5](2026-12-14_cours-05.md)
 - Pas d'idée claire de projet final: j'ai présenté devant la cohorte et Junior mes explorations avec MediaPipe, en commençant par la Harpe.
-- Harpe: le pincement dans l'espace pour créer des cordes de longueurs différentes, donc des notes différentes, a été bien reçu. De la discussion est née une piste: une expérience qui marie des vidéos politiques, les mensonges de politiciens et un geste de « zip-in » qui crée une note. Piste aimée, mais elle demande du temps pour trouver un vrai sens.
+- Harpe: le pincement dans l'espace pour créer des cordes de longueurs différentes, donc des notes différentes, a été bien reçu. De la discussion est née une piste: un collègue évoque de jouer avec le dialogue de politiciens, et l'idée devient un geste de « zip-it »: pincer puis balayer latéralement pour fermer les lèvres de quelqu'un qu'on ne veut plus entendre. Piste aimée, mais elle demande du temps pour trouver un vrai sens.
 - Parcours Voyeur: présenté à rebours, de Décape (le plus récent) jusqu'à Voyeur. Belle conversation. Store a eu le meilleur effet.
 - Retour de Junior: passer de l'expérimentation technique à un ancrage dans une expérience qui a une raison d'être. Je suis d'accord, mais je n'ai pas encore trouvé l'idée.
 - Piste pour ancrer Store: la fenêtre sur l'extérieur comme façon de changer de canal de nouvelles météo, pour répondre à « il fait beau aujourd'hui? ».
@@ -98,7 +104,7 @@ Source: [cours 5](2026-12-14_cours-05.md)
 ## Thèmes qui se dégagent (hypothèses)
 
 ### 1. La fenêtre qui s'ouvre sur un autre monde
-Cours 1 (la fenêtre dessinée avec les doigts), Viewfinder (le cadre à deux L), Voyeur (les tuiles qui s'ouvrent), Store (les lattes), Décape (les couches). Ce qui varie, c'est le geste qui dévoile. Ce qui reste, c'est qu'on regarde derrière quelque chose.
+Cours 1 (la fenêtre dessinée avec les doigts), Viewfinder (le cadre à deux L, début de la recherche sur cadrer un regard), Voyeur (les tuiles qui s'ouvrent), Store (les lattes), Décape (les couches), Dopamine (le retour de Store, ancré dans un propos). Ce qui varie, c'est le geste qui dévoile. Ce qui reste, c'est qu'on regarde derrière quelque chose.
 Question que le fil pose: qu'est-ce qui reste de l'idée de départ, le dévoilement ou l'entrée dans le monde? (déjà notée dans le cheminement)
 
 ### 2. La fatigue du corps comme première observation
@@ -122,19 +128,19 @@ Store demande de balayer tout l'espace pour passer d'un état à l'autre. Décap
 Les tourniquets du métro (cours 2), la corde de la Harpe, le son des clips à travers le store. Un fil plus mince, peut-être à reprendre.
 
 ### 9. L'ancrage dans une expérience
-Le retour du cours 5 nomme ce que le fil laissait voir: sept expériences sur des gestes et des capteurs, aucune sur une situation. Deux pistes émergent: Store comme fenêtre météo du quotidien, et la Harpe avec le zip-in sur des vidéos de politiciens. Dans les deux cas, le geste existe déjà, c'est le contexte qui manque.
+Le retour du cours 5 nomme ce que le fil laissait voir: sept expériences sur des gestes et des capteurs, aucune sur une situation. Deux pistes émergent: Store comme fenêtre météo du quotidien, et la Harpe avec le zip-it sur des vidéos de politiciens. Dans les deux cas, le geste existe déjà, c'est le contexte qui manque.
 Question: à quelle situation de tous les jours un de mes gestes répond-il?
 
 ### 8. La méthode
-Un agent conversationnel pour itérer sans la syntaxe, observations notées par version, jugements francs (« approche pauvre »). La décision du 6 décembre est un pivot, à nommer dans le bilan réflexif (posture critique face aux outils, dont l'IA).
+Un agent conversationnel pour itérer sans la syntaxe, observations notées par version, jugements francs (« approche pauvre »). La décision du 6 décembre formalise ce que je pressentais dès le cours 2: je garde l'idéation, la conception et l'itération, et je délègue le code, l'intégration et le déploiement. À nommer dans le bilan réflexif (posture critique face aux outils, dont l'IA).
 
 ---
 
 ## Trous à combler
 - Cours 2: intention, ce que j'ai changé, effet, accident.
-- Exp-01 (friction), exp-00 et exp-02 (Viewfinder): pas de journal propre, seulement un README.
-- Harpe: intention, accident et prochaine piste vides. La Harpe a été mise de côté le 6 décembre, pourquoi?
-- Cours 4: notes de cours, observations de l'atelier, inspirations, idéation.
-- Cours 5: rempli. Reste à préciser la piste météo et la piste zip-in.
+- Exp-00 (test d'installation de Junior) et exp-01 (friction, jamais dépassé le modèle): rien à dire, pas de journal.
+- Viewfinder: journal créé; effet observé et accident à compléter, ainsi que ce qui l'a fait quitter pour Voyeur.
+- Harpe: accident vide. Reste à préciser le zip-it (voir cours 5).
+- Cours 5: rempli. La piste météo est devenue Dopamine; reste à préciser ce qu'il advient du zip-it.
 - Pas de synthèse pour les semaines 4 et 5.
 - Photos et captures d'écran des essais (sans données personnelles, le repo est public).

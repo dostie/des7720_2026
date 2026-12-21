@@ -38,6 +38,13 @@
     {
       "date": "2026-12-06",
       "type": "expérimentation",
+      "titre": "expérimentation: Viewfinder",
+      "theme": "",
+      "fichier": "journal/2026-12-06_exp-viewfinder.md"
+    },
+    {
+      "date": "2026-12-06",
+      "type": "expérimentation",
       "titre": "expérimentation: Voyeur",
       "theme": "",
       "fichier": "journal/2026-12-06_exp-voyeur.md"
@@ -48,6 +55,13 @@
       "titre": "cours 4",
       "theme": "Tester une interaction",
       "fichier": "journal/2026-12-07_cours-04.md"
+    },
+    {
+      "date": "2026-12-07",
+      "type": "synthèse de semaine",
+      "titre": "synthèse de la semaine 4",
+      "theme": "Tester une interaction",
+      "fichier": "journal/2026-12-07_semaine-04.md"
     },
     {
       "date": "2026-12-13",
@@ -69,6 +83,13 @@
       "titre": "cours 5",
       "theme": "Présentation des projets (dernier cours)",
       "fichier": "journal/2026-12-14_cours-05.md"
+    },
+    {
+      "date": "2026-12-14",
+      "type": "synthèse de semaine",
+      "titre": "synthèse de la semaine 5",
+      "theme": "Présentation des projets (dernier cours)",
+      "fichier": "journal/2026-12-14_semaine-05.md"
     }
   ]
 }
