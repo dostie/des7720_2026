@@ -46,6 +46,7 @@ if (!f) {
     ).join('\n')
       .replace(/!\[([^\]]*)\]\(([\w.\/-]+)\)/g, (m, alt, src) =>
         src.includes('..') ? m : '<img src="' + f.replace(/[^/]*$/, '') + src + '" alt="' + alt + '">')
+      .replace(/\[([^\]]+)\]\(([\w.-]+\.md)\)/g, (m, txt, fic) => '<a href="journal.html?f=' + f.replace(/[^/]*$/, '') + fic + '" target="_self">' + txt + '</a>')   // renvois vers les autres journaux du dossier
       .replace(/(?<!src=")(https?:\/\/[^\s)<"]+)/g, '<a href="$1">$1</a>')
       .replace(/(?<![\w\/="?.-])(journal\/[\w.-]+\.md)\b/g, '<a href="journal.html?f=$1">$1</a>');
   }).catch(() => { document.getElementById('txt').textContent = 'journal introuvable'; });
