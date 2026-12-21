@@ -17,6 +17,7 @@ const VERSION = {
     'le logo tombe 3 s après la caméra avec un jingle synthétisé style années 80; trop près: un logo demande de reculer; tête tournée: un titre provocateur tombe, puis le défilement reprend',
     'les clips muets reçoivent une bande son d\'ambiance (assets/sons/)',
     'une main qui passe devant le visage ne referme plus les stores',
+    'les clips passent en flux sans fin: liste mélangée, chaque clip une fois, puis remélangée; jamais le même clip de départ au rechargement',
     'balayage plus exigeant: hors de la zone du visage, plus large que quelques visages et franc; se gratter le nez ne change plus de vidéo',
     'plus de calibrage: la distance de départ est fixe (visage et mi-poitrine dans l\'image), les aides disent de reculer; la distance ne sert qu\'à déclencher le début',
     'le logo DOPAMINE pulse quand personne n\'est là, et tombe en bas de l\'écran quand la personne est bien placée; plus aucun logo ni accroche ensuite',
@@ -411,16 +412,32 @@ function recommencer() {
   depuisPositif = 0;
   nbBalayages = 0;
   prev = null;
+  sacs = { nouvelle: [], positif: [] };      // nouveau mélange à chaque rechargement
+  cur = null;
   cur = choisir('nouvelle');
+  // jamais le même clip de départ d'un rechargement à l'autre
+  try {
+    const dernier = localStorage.getItem('dopamine.depart');
+    if (cur && cur.src && cur.src === dernier && pool.nouvelles.length > 1) cur = choisir('nouvelle');
+    if (cur && cur.src) localStorage.setItem('dopamine.depart', cur.src);
+  } catch (e) { /* stockage indisponible: tant pis */ }
   activer(cur);
 }
 
+// Flux sans fin: les clips passent tous une fois dans un ordre mélangé, puis la liste est remélangée (sans jamais
+// recommencer par le clip qui vient de passer). Pas de répétition rapprochée, et tous les clips reviennent à égalité.
+let sacs = { nouvelle: [], positif: [] };
 function choisir(type) {
   const liste = type === 'positif' ? pool.positifs : pool.nouvelles;
   if (!liste.length) return null;
-  let it, essais = 0;
-  do { it = random(liste); essais++; } while (it === cur && liste.length > 1 && essais < 10);
-  return it;
+  const sac = sacs[type];
+  if (!sac.length) {
+    const m = liste.slice();
+    for (let i = m.length - 1; i > 0; i--) { const k = Math.floor(random(i + 1)); [m[i], m[k]] = [m[k], m[i]]; }
+    if (m.length > 1 && m[m.length - 1] === cur) { [m[0], m[m.length - 1]] = [m[m.length - 1], m[0]]; }   // le prochain tiré (la fin) n'est pas le clip en cours
+    sacs[type] = m;
+  }
+  return sacs[type].pop();
 }
 
 function activer(it) {
