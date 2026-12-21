@@ -118,8 +118,13 @@
     }
     e.boite = null;
     if (x > r.left - 10 && x < r.right + 10) {
-      ctx.fillStyle = cl.fg;
-      mir.forEach((ligne, i) => ctx.fillText(ligne, x - cw * 1.5, pieds - (2 - i) * LH + dy));
+      // personnage blanc à contour foncé, quel que soit le thème: il reste visible sur un fond clair, gris ou sombre
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+      mir.forEach((ligne, i) => {
+        const lx = x - cw * 1.5, ly = pieds - (2 - i) * LH + dy;
+        ctx.strokeText(ligne, lx, ly);
+        ctx.fillText(ligne, lx, ly);
+      });
       e.boite = { x: x - 24, y: pieds - 2 * LH - PX, w: 48, h: 2 * LH + PX + 4 };
       if (e.phase === 'allume' && Math.floor(e.t * 8) % 2) { ctx.fillStyle = cl.ac; ctx.fillText('*', x + e.sens * cw * 2.2, pieds); }
     }
