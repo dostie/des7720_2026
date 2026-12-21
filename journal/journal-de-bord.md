@@ -28,6 +28,8 @@ Source: [cours 2](2026-11-23_cours-02.md)
 
 ## Semaine 3
 
+Synthèse de la semaine: [2026-11-30_semaine-03.md](2026-11-30_semaine-03.md)
+
 ### 30 novembre, cours 3 (en classe)
 Source: [cours 3](2026-11-30_cours-03.md)
 - Thème: friction en contexte. Cinq principes (inconfort, délai, engagement du corps, non-positif, imprévisibilité) et quatre questions pour évaluer la friction (intention, proportion, autonomie, accessibilité).
@@ -66,6 +68,8 @@ Source: [Voyeur](2026-12-06_exp-voyeur.md)
 
 ## Semaine 4
 
+Synthèse de la semaine: [2026-12-07_semaine-04.md](2026-12-07_semaine-04.md)
+
 ### 7 décembre, cours 4 (absent)
 Source: [cours 4](2026-12-07_cours-04.md)
 - Thème: tester une interaction. Atelier: une fonction par état.
@@ -89,6 +93,8 @@ Source: [Décape](2026-12-13_exp-decape.md)
 
 ## Semaine 5
 
+Synthèse de la semaine: [2026-12-14_semaine-05.md](2026-12-14_semaine-05.md)
+
 ### 14 décembre, cours 5, présentation des projets (en classe)
 Source: [cours 5](2026-12-14_cours-05.md)
 - Pas d'idée claire de projet final: j'ai présenté devant la cohorte et Junior mes explorations avec MediaPipe, en commençant par la Harpe.
@@ -98,6 +104,15 @@ Source: [cours 5](2026-12-14_cours-05.md)
 - Piste pour ancrer Store: la fenêtre sur l'extérieur comme façon de changer de canal de nouvelles météo, pour répondre à « il fait beau aujourd'hui? ».
 - Test: présenté seul, en démo. Avec du recul, des petits ateliers où chacun essaie auraient permis de capter la réaction des gens, plutôt que de la capter à travers moi qui présentais.
 - Étiquettes: `ancrage` `son` `dévoilement` `méthode`
+
+### 20 décembre, Dopamine (Tout va bien ?!) (autonome)
+Source: README de `experiences/exp-08_tout-va-bien/` (pas de journal propre)
+- Reprise de Store, avec une autre entrée: l'approche au lieu du balayage. Une fenêtre plein pied, stores fermés. En s'approchant, les lattes s'entrouvrent sur un écran de nouvelles qui ne s'arrête jamais. Un balayage fait passer à la suivante, toujours un peu plus alarmante, avec au hasard une image douce (récompense variable) et un compteur du temps passé.
+- Le propos: reproduire en grand la mécanique des algorithmes d'engagement, qui carburent au sensationnalisme.
+- Le titre devient Dopamine, avec Tout va bien ?! en sous-titre. Tout le texte est au vouvoiement, sans voix: le son est gardé pour les vidéos, presque muet stores fermés, plein volume stores ouverts.
+- Mises en situation à plusieurs endroits (centre d'art, métro, place, forêt). La forêt ou le jardin est un geste critique: le vrai contenu est tout autour de nous.
+- Onze versions en une journée, dont la mesure de la distance par la largeur du visage et l'ouverture des stores en rampe.
+- Étiquettes: `ancrage` `dévoilement` `capteur` `son` `friction`
 
 ---
 
@@ -137,10 +152,16 @@ Un agent conversationnel pour itérer sans la syntaxe, observations notées par 
 ---
 
 ## Trous à combler
-- Cours 2: intention, ce que j'ai changé, effet, accident.
+- Cours 2: intention, ce que j'ai changé, effet et accident vides. Seule la réflexion sur l'agent est notée.
+- Viewfinder: effet observé et accident à compléter, ainsi que ce qui l'a fait quitter pour Voyeur.
+- Harpe: accident vide.
+- Zip-it: reste à préciser ce qu'il advient de la piste née du cours 5.
+- Dopamine (exp-08): pas de journal, et la colonne « effet observé » de son README est vide.
+- Synthèses des semaines 4 et 5: la section « Réflexion » est à écrire.
+
+## Réglé
+- Cours 4: manqué, rien à signaler.
 - Exp-00 (test d'installation de Junior) et exp-01 (friction, jamais dépassé le modèle): rien à dire, pas de journal.
-- Viewfinder: journal créé; effet observé et accident à compléter, ainsi que ce qui l'a fait quitter pour Voyeur.
-- Harpe: accident vide. Reste à préciser le zip-it (voir cours 5).
-- Cours 5: rempli. La piste météo est devenue Dopamine; reste à préciser ce qu'il advient du zip-it.
-- Pas de synthèse pour les semaines 4 et 5.
-- Photos et captures d'écran des essais (sans données personnelles, le repo est public).
+- Cours 5: rempli. La piste météo est devenue Dopamine.
+- Synthèses des semaines 4 et 5: rédigées ([semaine 4](2026-12-07_semaine-04.md), [semaine 5](2026-12-14_semaine-05.md)).
+- Photos: les seules images sont celles du tableau blanc du cours 3, déjà dans ce journal.
