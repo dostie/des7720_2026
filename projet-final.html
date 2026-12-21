@@ -18,14 +18,20 @@ h2 { font: inherit; font-weight: 700; margin: 2rem 0 .5rem; }
 h3 { font: inherit; font-weight: 700; color: var(--dim); margin: 1.25rem 0 .4rem; }
 p { margin: 0 0 1rem; }
 .dim { color: var(--dim); }
-#maquette { margin: 1.5rem 0 0; }
-#maquette img, #maquette video { width: 100%; height: auto; display: block; }
+.demo { margin: 0; }
+.demo video { width: 100%; height: auto; display: block; background: #000; }
+.demo figcaption { color: var(--dim); font-size: .85em; margin-top: .4rem; }
+#popup { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center; padding: 1.5rem; background: rgba(0,0,0,.88); }
+#popup.ouvert { display: flex; }
+#popup video { width: min(1100px, 100%); max-height: 90vh; background: #000; }
+#popup .fermer { position: absolute; top: .75rem; right: 1rem; padding: .2rem .7rem; background: none; border: 1px solid #ddd; color: #ddd; font: inherit; cursor: pointer; }
+#popup .fermer:hover { color: var(--ac); border-color: var(--ac); }
 .cta { display: inline-block; margin: 1rem 0 0; padding: .4rem 1rem; border: 1px solid var(--fg); }
 .cta { position: relative; }
 .cta:hover { border-color: var(--ac); color: var(--ac); }
 .cta .bille { position: absolute; left: 0; top: 0; width: 1ch; height: 1em; line-height: 1; pointer-events: none; transform: translate(-50%, -50%); font-weight: 700; }
 ul { margin: 0; padding-left: 2ch; }
-body > p, body > ul, body > div.dim, #maquette { max-width: 76ch; }
+body > p, body > ul, body > div.dim { max-width: 76ch; }
 .deux { display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 76ch); gap: 3rem; align-items: start; }
 .gauche { min-width: 0; }
 .droite { order: -1; display: flex; flex-direction: column; gap: 2rem; margin-top: 2.2rem; }
@@ -53,8 +59,6 @@ body > p, body > ul, body > div.dim, #maquette { max-width: 76ch; }
 <h1>Dopamine, tout va bien ?!</h1>
 <div class="dim">DES7720, projet final, Sébastien Dostie</div>
 
-<div id="maquette"></div>
-
 <div class="deux">
 <div class="gauche">
 <h2>Le concept</h2>
@@ -63,7 +67,7 @@ body > p, body > ul, body > div.dim, #maquette { max-width: 76ch; }
 <h2>La démarche</h2>
 <h3>Intention: un regard sur notre relation au contenu</h3>
 <p>Dopamine est une expérience interactive qui porte un regard sur notre relation au contenu, celui qui nous garde rivés à notre téléphone. La grande fenêtre de l'installation est à l'échelle de l'œuvre ce que le téléphone est dans nos mains: un écran qui s'ouvre quand on s'en approche, qui offre toujours plus d'intensité, et qui se recharge de nouveau contenu dès qu'on s'en éloigne.</p>
-<p>La mécanique en est la démonstration. S'approcher ouvre les stores et révèle la vidéo, reculer les referme et charge la suivante, et la boucle reprend avec un peu plus de dopamine à chaque retour. Comme avec le téléphone, c'est le visiteur qui revient vers l'écran. C'est la mécanique des algorithmes de réseaux sociaux, qui carburent au sensationnalisme et à la colère (vrais ou faux), avec la récompense variable pour faire rester.</p>
+<p>La mécanique en est la démonstration. S'approcher ouvre les stores et révèle la vidéo, reculer les referme et charge la suivante, et la boucle reprend avec un peu plus de dopamine à chaque retour. Comme avec le téléphone, c'est le visiteur qui revient vers l'écran. C'est la mécanique des algorithmes de réseaux sociaux, qui carburent au sensationnalisme et à la colère (vrais ou faux), avec la récompense variable pour faire rester. <a href="projet/demo.webm" id="voir-demo" target="_self">Voir la démo en vidéo.</a></p>
 <h3>Regard critique: la beauté est tout autour</h3>
 <p>Situer l'installation en pleine forêt ou dans un jardin est un geste critique qui s'adresse à nous tous. Nous passons notre temps le regard rivé vers le bas, sur un dispositif qui nous absorbe dans un trou sans fond de contenu, alors que le vrai contenu est tout autour de nous.</p>
 <p>Dans la clairière, la fenêtre devient ce dispositif: elle aspire l'attention pendant que la lumière, les arbres, les animaux et l'eau passent inaperçus. Il n'y a pas de téléphone dans l'image. L'installation est elle-même l'appareil, et le contraste avec la beauté de ce qui l'entoure porte la critique.</p>
@@ -98,26 +102,15 @@ La fenêtre pleine hauteur repose directement sur le dallage de la Place des Fes
 
 Prompt: Keep the installation Tout va bien ?! exactly as in the reference image: a slim, full-height, floor-level window (plein pied), its frame resting directly on the ground with no legs or stand, 9 feet tall and about 14 feet wide, horizontal Venetian blinds slowly closing with high-intensity video light bleeding through, one or two people observing from a few meters away, same scale and mood, night and light rain. Change only the location: it now stands in the Place des Festivals at Place des Arts in the Quartier des spectacles, Montreal. A vast open urban plaza with a large flat granite deck and the in-ground fountain jets scattered across the paving (water jets rising from the ground, lit from below), tall slender luminous light towers around the plaza, modern glass-walled pavilions, and the modernist concrete and glass facades of the Place des Arts performance halls rising around the square, with warm lit windows. Colored light from the installation reflects on the wet granite and in the fountain spray. A few pedestrians with umbrellas cross the plaza far in the background. Eye level, 35mm lens, wide shot, photorealistic, believable materials, no readable signage, no text, no logos.">
 </figure>
+<figure class="demo">
+<video id="demo" src="projet/demo.webm" poster="projet/demo-poster.jpg" controls loop playsinline preload="metadata" muted></video>
+<figcaption>La mécanique en 45 secondes. Lecture, puis le haut-parleur pour le son.</figcaption>
+</figure>
 </aside>
 </div>
 
 <script>
 try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); } catch (e) {}
-// La maquette situationnelle (photomontage ou vidéo): le premier fichier trouvé dans projet/ est affiché.
-(function () {
-  const zone = document.getElementById('maquette');
-  const essais = [['img', 'projet/maquette.jpg'], ['img', 'projet/maquette.png'], ['video', 'projet/maquette.webm']];
-  function suite(k) {
-    if (k >= essais.length) { zone.remove(); return; }   // aucune maquette: rien à afficher
-    const [type, src] = essais[k], el = document.createElement(type);
-    if (type === 'video') { el.controls = true; el.muted = true; el.loop = true; el.playsInline = true; }
-    el.onerror = () => suite(k + 1);
-    el.addEventListener(type === 'img' ? 'load' : 'loadeddata', () => { zone.textContent = ''; zone.appendChild(el); });
-    el.src = src;
-  }
-  suite(0);
-})();
-
 // Un clic sur une image des mises en situation ouvre sa légende et son prompt; un autre clic (ou Échap) les referme.
 document.querySelectorAll('.situ').forEach(function (f) {
   var img = f.querySelector('img'), t = img.title.split('\n\n');
@@ -163,5 +156,34 @@ document.querySelectorAll('.situ').forEach(function (f) {
 })();
 </script>
 <script src="trail.js"></script>
+<div id="popup" role="dialog" aria-modal="true" aria-label="Démo de l'expérience" hidden>
+<button class="fermer" type="button" aria-label="Fermer">fermer (Échap)</button>
+</div>
+<script>
+// Un clic sur « Voir la démo en vidéo » ouvre la démo en grand, avec le son (le clic autorise la lecture sonore). Échap, un clic à côté ou le bouton la ferment.
+(function () {
+  var lien = document.getElementById('voir-demo'), fond = document.getElementById('popup'), petite = document.getElementById('demo');
+  if (!lien || !fond) return;
+  var v = null, retour = null;
+  function ouvrir(e) {
+    e.preventDefault();
+    if (petite) petite.pause();
+    v = document.createElement('video'); v.src = 'projet/demo.webm'; v.poster = 'projet/demo-poster.jpg'; v.controls = true; v.loop = true; v.playsInline = true;
+    fond.hidden = false; fond.classList.add('ouvert'); fond.insertBefore(v, fond.firstChild);
+    retour = document.activeElement; fond.querySelector('.fermer').focus();
+    v.play().catch(function () {});
+  }
+  function fermer() {
+    if (!v) return;
+    v.pause(); v.remove(); v = null;
+    fond.classList.remove('ouvert'); fond.hidden = true;
+    if (retour) retour.focus();
+  }
+  lien.addEventListener('click', ouvrir);
+  fond.querySelector('.fermer').addEventListener('click', fermer);
+  fond.addEventListener('click', function (e) { if (e.target === fond) fermer(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fermer(); });
+})();
+</script>
 </body>
 </html>
