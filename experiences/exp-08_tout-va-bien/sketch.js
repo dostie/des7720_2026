@@ -24,6 +24,7 @@ const VERSION = {
     'balayage du geste de la main (ou du bras) dans les quatre sens, sans animer les stores',
     'vers 90 % d\'ouverture les lattes deviennent floues et transparentes (effet de mise au point)',
     'le clic de départ passe en plein écran (échap en sort, f le remet)',
+    'le compteur de temps devant la fenêtre avance enfin',
     'compteur lumineux années 80 en haut à gauche; bande défilante façon chaîne d\'info avec le bloc DOPAMINE',
     'plus de VRAI/FAUX, de bandeau ni de rebord gris: la bande déroulante seule, et le temps passé en petit',
     'clips locaux non redistribuables: assets/local/ et medias.local.json, ignorés par git; crédits et licences dans CREDITS.md',
@@ -284,6 +285,8 @@ function draw() {
   const L = mesures();
   majLattes(L, dt);
   const ouverture = ouvertureMoyenne();
+  // le compteur avance tant qu'une personne est placée et regarde la fenêtre (sans caméra: tant que les stores sont ouverts)
+  if (video ? (valide && presentDepuis !== null && !detourne) : ouverture > 0.2) tempsTotal += dt;
   if (presentDepuis === null) {
     if (!video) titreMode = ouverture < 0.05 ? 'logo' : 'aucun';              // sans caméra: molette et flèches
     else if (titreMode !== 'logo') { titreMode = 'logo'; logoDepuis = maintenant; if (introFaite) sonLogo('fanfare'); }   // personne: le logo revient (avec le jingle) et pulse
