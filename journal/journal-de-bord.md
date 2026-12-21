@@ -112,6 +112,7 @@ Source: README de `experiences/exp-08_tout-va-bien/` (pas de journal propre)
 - Le titre devient Dopamine, avec Tout va bien ?! en sous-titre. Tout le texte est au vouvoiement, sans voix: le son est gardé pour les vidéos, presque muet stores fermés, plein volume stores ouverts.
 - Mises en situation à plusieurs endroits (centre d'art, métro, place, forêt). La forêt ou le jardin est un geste critique: le vrai contenu est tout autour de nous.
 - Onze versions en une journée, dont la mesure de la distance par la largeur du visage et l'ouverture des stores en rampe.
+- (21 décembre) Je ne suis pas certain de l'effet des clips positifs. Un meilleur sourçage des vidéos aurait un meilleur effet. À revoir avec de nouvelles sources.
 - Étiquettes: `ancrage` `dévoilement` `capteur` `son` `friction`
 
 ---
@@ -142,26 +143,9 @@ Store demande de balayer tout l'espace pour passer d'un état à l'autre. Décap
 ### 7. Le son
 Les tourniquets du métro (cours 2), la corde de la Harpe, le son des clips à travers le store. Un fil plus mince, peut-être à reprendre.
 
-### 9. L'ancrage dans une expérience
+### 8. L'ancrage dans une expérience
 Le retour du cours 5 nomme ce que le fil laissait voir: sept expériences sur des gestes et des capteurs, aucune sur une situation. Deux pistes émergent: Store comme fenêtre météo du quotidien, et la Harpe avec le zip-it sur des vidéos de politiciens. Dans les deux cas, le geste existe déjà, c'est le contexte qui manque.
 Question: à quelle situation de tous les jours un de mes gestes répond-il?
 
-### 8. La méthode
+### 9. La méthode
 Un agent conversationnel pour itérer sans la syntaxe, observations notées par version, jugements francs (« approche pauvre »). La décision du 6 décembre formalise ce que je pressentais dès le cours 2: je garde l'idéation, la conception et l'itération, et je délègue le code, l'intégration et le déploiement. À nommer dans le bilan réflexif (posture critique face aux outils, dont l'IA).
-
----
-
-## Trous à combler
-- Cours 2: intention, ce que j'ai changé, effet et accident vides. Seule la réflexion sur l'agent est notée.
-- Viewfinder: effet observé et accident à compléter, ainsi que ce qui l'a fait quitter pour Voyeur.
-- Harpe: accident vide.
-- Zip-it: reste à préciser ce qu'il advient de la piste née du cours 5.
-- Dopamine (exp-08): pas de journal, et la colonne « effet observé » de son README est vide.
-- Synthèses des semaines 4 et 5: la section « Réflexion » est à écrire.
-
-## Réglé
-- Cours 4: manqué, rien à signaler.
-- Exp-00 (test d'installation de Junior) et exp-01 (friction, jamais dépassé le modèle): rien à dire, pas de journal.
-- Cours 5: rempli. La piste météo est devenue Dopamine.
-- Synthèses des semaines 4 et 5: rédigées ([semaine 4](2026-12-07_semaine-04.md), [semaine 5](2026-12-14_semaine-05.md)).
-- Photos: les seules images sont celles du tableau blanc du cours 3, déjà dans ce journal.
