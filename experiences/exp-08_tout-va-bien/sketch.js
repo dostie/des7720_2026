@@ -17,6 +17,7 @@ const VERSION = {
     'le logo tombe 3 s après la caméra avec un jingle synthétisé style années 80; trop près: un logo demande de reculer; tête tournée: un titre provocateur tombe, puis le défilement reprend',
     'les clips muets reçoivent une bande son d\'ambiance (assets/sons/)',
     'une main qui passe devant le visage ne referme plus les stores',
+    'balayage plus exigeant: hors de la zone du visage, plus large que quelques visages et franc; se gratter le nez ne change plus de vidéo',
     'plus de calibrage: la distance de départ est fixe (visage et mi-poitrine dans l\'image), les aides disent de reculer; la distance ne sert qu\'à déclencher le début',
     'le logo DOPAMINE pulse quand personne n\'est là, et tombe en bas de l\'écran quand la personne est bien placée; plus aucun logo ni accroche ensuite',
     'stores à moitié fermés après le logo: 3 s de regard, ou s\'approcher, ouvre à 100 % (lent puis de plus en plus vite); ils ne se referment que si la tête pivote',
@@ -124,7 +125,11 @@ const REGLAGES = {
     },
     main: {
       distance: 0.10,         // part de la largeur de l'image à traverser avec la main (à 1 m, la main est petite)
-      distanceY: 0.13,        // part de la hauteur de l'image à traverser, pour un geste vers le haut ou le bas
+      distanceY: 0.18,        // part de la hauteur de l'image à traverser, pour un geste vers le haut ou le bas
+      parVisage: 1.5,         // le geste doit aussi traverser au moins ce nombre de largeurs de visage (se gratter le nez est petit)
+      vitesse: 0.45,          // vitesse minimale du geste, en largeurs d'image par seconde: un balayage est un coup franc, pas un geste lent
+      zoneX: 1.4,             // zone du visage ignorée (début et fin du geste hors de la zone), en largeurs de visage, de chaque côté
+      zoneY: 1.9,             // idem à la verticale: au-dessus et en dessous du nez
       duree: 700,             // ms maximum pour la traverser
       trou: 400,              // ms sans détection de la main avant d'oublier le geste (la détection clignote)
       verrou: 700             // ms entre deux balayages de la main
@@ -198,7 +203,7 @@ let dernierTemps = 0;
 // caméra
 let video = null, flux = null, cameras = [], cameraId = null;
 let erreurCamera = '', demarrage = false, dernierTempsVideo = -1;
-let visage = { largeur: 0, vu: -9999, yaw: 0, yawZero: 0 };   // yawZero: la tête de face, apprise pendant le placement
+let visage = { largeur: 0, vu: -9999, yaw: 0, yawZero: 0, cx: 0.5, cy: 0.5 };   // yawZero: la tête de face, apprise pendant le placement
 let histLargeur = [];       // dernières largeurs brutes: la médiane absorbe les sauts de position
 let geste = { hist: [], dernier: -9999, vue: -9999, dx: 0 };
 let derniereManuelle = -9999;
@@ -1068,6 +1073,7 @@ function lireCamera(maintenant) {
         visage.largeur = recent ? visage.largeur + (w - visage.largeur) * C.visage.lissage : w;
         const yaw = brut > 0 ? (lm[1].x - (lm[234].x + lm[454].x) / 2) / brut : 0;   // nez décalé par rapport aux joues
         visage.yaw = recent ? visage.yaw + (yaw - visage.yaw) * 0.35 : yaw;
+        visage.cx = 1 - lm[1].x; visage.cy = lm[1].y;   // le nez, en miroir comme la main: sert à ignorer les gestes près du visage
         visage.vu = maintenant;
       }
     } catch (e) { /* image perdue: on garde la dernière mesure */ }
@@ -1095,20 +1101,27 @@ function lireCamera(maintenant) {
 // Il ne touche pas aux stores: il change seulement de vidéo.
 function evaluerGeste(maintenant) {
   const M = REGLAGES.camera.main, h = geste.hist;
-  let dx = 0, dxy = 0, dy = 0, dyx = 0;
+  // se gratter le nez ou la tête n'est pas un balayage: le geste doit partir et finir hors de la zone du visage, traverser
+  // plus que quelques largeurs de visage et être franc (rapide). La zone suit le visage vu récemment (une main le cache).
+  const L = visage.largeur, vu = maintenant - visage.vu < 2500 && L > 0;
+  const dansZone = p => vu && Math.abs(p.x - visage.cx) < L * M.zoneX && Math.abs(p.y - visage.cy) < L * M.zoneY;
+  const minX = Math.max(M.distance, vu ? L * M.parVisage : 0), minY = Math.max(M.distanceY, vu ? L * M.parVisage * 1.8 : 0);
+  let dx = 0, dxy = 0, dxt = 1, dy = 0, dyx = 0, dyt = 1;
   for (let i = 0; i < h.length - 1; i++) {
+    if (dansZone(h[i])) continue;
     for (let j = i + 1; j < h.length; j++) {
-      const ex = h[j].x - h[i].x, ey = h[j].y - h[i].y;
-      if (Math.abs(ex) > Math.abs(dx)) { dx = ex; dxy = ey; }
-      if (Math.abs(ey) > Math.abs(dy)) { dy = ey; dyx = ex; }
+      if (dansZone(h[j])) continue;
+      const ex = h[j].x - h[i].x, ey = h[j].y - h[i].y, dtp = Math.max(0.05, (h[j].t - h[i].t) / 1000);
+      if (Math.abs(ex) > Math.abs(dx)) { dx = ex; dxy = ey; dxt = dtp; }
+      if (Math.abs(ey) > Math.abs(dy)) { dy = ey; dyx = ex; dyt = dtp; }
     }
   }
   geste.dx = Math.abs(dy) > Math.abs(dx) ? dy : dx;
   if (h.length < 2 || maintenant - geste.dernier <= M.verrou) return;
-  const horiz = Math.abs(dx) > M.distance && Math.abs(dx) > Math.abs(dxy) * 1.2;
-  const vert = Math.abs(dy) > M.distanceY && Math.abs(dy) > Math.abs(dyx) * 1.2;
+  const horiz = Math.abs(dx) > minX && Math.abs(dx) > Math.abs(dxy) * 1.2 && Math.abs(dx) / dxt > M.vitesse;
+  const vert = Math.abs(dy) > minY && Math.abs(dy) > Math.abs(dyx) * 1.2 && Math.abs(dy) / dyt > M.vitesse;
   if (!horiz && !vert) return;
-  if (horiz && (!vert || Math.abs(dx) / M.distance >= Math.abs(dy) / M.distanceY)) balayer(dx < 0 ? 1 : -1, 'x');
+  if (horiz && (!vert || Math.abs(dx) / minX >= Math.abs(dy) / minY)) balayer(dx < 0 ? 1 : -1, 'x');
   else balayer(dy < 0 ? 1 : -1, 'y');
   geste.dernier = maintenant;
   geste.hist = [];
