@@ -6,10 +6,6 @@ Prototype de recherche. Chaque clip a une ligne ici. Un clip n'est dans le dép�
 
 | Fichier | Titre ou description | Auteur ou source | URL | Licence |
 |---|---|---|---|---|
-| `nouvelles/test-son-1.webm` | Clip de test (couleur, accord de sons) | Créé pour le projet avec ffmpeg, aucune source externe | | |
-| `nouvelles/test-son-2.webm` | Clip de test | Créé pour le projet avec ffmpeg, aucune source externe | | |
-| `nouvelles/test-son-3.webm` | Clip de test | Créé pour le projet avec ffmpeg, aucune source externe | | |
-| `positif/test-son-doux.webm` | Clip de test (douceur) | Créé pour le projet avec ffmpeg, aucune source externe | | |
 | `nouvelles/aerobic-denise-danse.webm` | Denise Austin Rock Aerobics (Parade Video, 1986), extrait coupé avec zoom | Internet Archive |  | Selon la page du fichier sur Internet Archive |
 | `nouvelles/aerobic-denise-zoom-1.webm` | Denise Austin Rock Aerobics (Parade Video, 1986), extrait coupé avec zoom | Internet Archive |  | Selon la page du fichier sur Internet Archive |
 | `nouvelles/aerobic-denise-zoom-2.webm` | Denise Austin Rock Aerobics (Parade Video, 1986), extrait coupé avec zoom | Internet Archive |  | Selon la page du fichier sur Internet Archive |
@@ -44,7 +40,6 @@ Prototype de recherche. Chaque clip a une ligne ici. Un clip n'est dans le dép�
 | `nouvelles/perso-1078-b.webm` | Extrait de vidéo personnelle, métadonnées retirées | Clip personnel de l'auteur du projet |  | Droits de l'auteur du projet |
 | `positif/perso-1694-b.webm` | Extrait de vidéo personnelle, métadonnées retirées | Clip personnel de l'auteur du projet |  | Droits de l'auteur du projet |
 | `positif/perso-2952-a.webm` | Extrait de vidéo personnelle, métadonnées retirées | Clip personnel de l'auteur du projet |  | Droits de l'auteur du projet |
-| `nouvelles/perso-3107-a.webm` | Extrait de vidéo personnelle, métadonnées retirées | Clip personnel de l'auteur du projet |  | Droits de l'auteur du projet |
 | `nouvelles/perso-3107-c.webm` | Extrait de vidéo personnelle, métadonnées retirées | Clip personnel de l'auteur du projet |  | Droits de l'auteur du projet |
 | `positif/perso-3197-b.webm` | Extrait de vidéo personnelle, métadonnées retirées | Clip personnel de l'auteur du projet |  | Droits de l'auteur du projet |
 | `nouvelles/perso-3789-b.webm` | Extrait de vidéo personnelle, métadonnées retirées | Clip personnel de l'auteur du projet |  | Droits de l'auteur du projet |
