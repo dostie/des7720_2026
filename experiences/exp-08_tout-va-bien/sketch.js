@@ -21,6 +21,7 @@ const VERSION = {
     'la vidéo joue en boucle avec un son léger (10 %) jusqu\'à 50 % d\'ouverture, puis les vidéos s\'enchaînent et le son suit l\'ouverture',
     'balayage du geste de la main (ou du bras) dans les quatre sens, sans animer les stores',
     'vers 90 % d\'ouverture les lattes deviennent floues et transparentes (effet de mise au point)',
+    'le clic de départ passe en plein écran (échap en sort, f le remet)',
     'compteur lumineux années 80 en haut à gauche; bande défilante façon chaîne d\'info avec le bloc DOPAMINE',
     'plus de VRAI/FAUX, de bandeau ni de rebord gris: la bande déroulante seule, et le temps passé en petit',
     'clips locaux non redistribuables: assets/local/ et medias.local.json, ignorés par git; crédits et licences dans CREDITS.md',
@@ -895,7 +896,7 @@ function dessinerAide() {
     'reculer jusqu\'à voir le logo tomber, puis regarder 3 s de face ou s\'approcher   ouvre les stores (molette, \u2191 \u2193 sans caméra)',
     'pivoter la tête   referme les stores et baisse le son; de face, ils rouvrent vite et les vidéos reprennent',
     'balayer de la main ou du bras (haut-bas ou gauche-droite; ou glisser, \u2190 \u2192, espace)   vidéo suivante, sans bouger les stores',
-    'c (réglage, pas nécessaire) ma position devient la distance de départ   t thème   m son coupé   k autre caméra   v aperçu   f plein écran   r recommencer   a fermer',
+    'c (réglage, pas nécessaire) ma position devient la distance de départ   t thème   m son coupé   k autre caméra   v aperçu   f plein écran (échap en sort)   r recommencer   a fermer',
     '',
     etatCamera(),
     etatInteraction(),
@@ -924,6 +925,7 @@ function commencer() {
   if (etat !== 'accueil') return;
   etat = 'repos';
   sonPermis = true;            // le clic autorise le son des vidéos
+  try { if (!fullscreen()) fullscreen(true); } catch (e) { /* le plein écran se refuse parfois: touche f en secours */ }   // le clic permet le plein écran; échap en sort
   demarrerCamera(lirePreference());
 }
 
