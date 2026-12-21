@@ -28,3 +28,9 @@ secrets*
 
 # Photos originales (visages, localisation GPS): garder seulement les versions floutées
 journal/media/originaux/
+
+# exp-08: clips locaux non redistribuables (listés dans medias.local.json), jamais versionnés
+# voir experiences/exp-08_tout-va-bien/CREDITS.md
+experiences/exp-08_tout-va-bien/assets/local/*
+!experiences/exp-08_tout-va-bien/assets/local/.gitkeep
+experiences/exp-08_tout-va-bien/medias.local.json

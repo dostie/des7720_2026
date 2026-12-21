@@ -12,8 +12,9 @@
 //   positif = tirage au hasard après quelques nouvelles, jamais deux de suite (récompense variable)
 
 const VERSION = {
-  numero: 'v10',
+  numero: 'v11',
   modifs: [
+    'clips locaux non redistribuables: assets/local/ et medias.local.json, ignorés par git; crédits et licences dans CREDITS.md',
     'tête tournée mesurée par rapport à la position de face (neutre apprise pendant le "c\'est bon", ou touche c), avec hystérésis',
     'le visage plein cadre est plafonné à une largeur absolue (pleinMax) et l\'ouverture par la distance monte plus tôt',
     'le logo tombe et reste pendant l\'intro, avant les aides de distance',
@@ -67,6 +68,7 @@ const REGLAGES = {
   son: { active: true, plancher: 0.03, courbe: 1.6, pleine: 0.9 },
   paletteParfait: { ext: [70, 225, 95], ext2: [20, 190, 80], int: [255, 226, 0], pts: [230, 150, 0] },
   manifeste: 'medias.json',   // listes de noms de fichiers: nouvelles dans assets/nouvelles/, positifs dans assets/positif/
+  manifesteLocal: 'medias.local.json',   // même forme, noms de fichiers dans assets/local/: clips non redistribuables, jamais versionnés (git les ignore)
   hauteurLatte: 58,           // px: hauteur cible d'une latte (leur nombre s'ajuste)
   raideur: 70,                // ressort: plus grand = plus vif
   amortissement: 10,          // ressort: plus petit = plus de rebond
@@ -323,12 +325,16 @@ function mouseReleased() {
 // ---------- contenu et algorithme ----------
 
 function chargerManifeste() {
-  loadJSON(REGLAGES.manifeste, m => construirePool(m), () => construirePool({}));
+  // le manifeste versionné (clips sous licence ouverte), puis le manifeste local s'il existe (absent du dépôt: pas d'erreur)
+  const local = fetch(REGLAGES.manifesteLocal).then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+  loadJSON(REGLAGES.manifeste, m => local.then(l => construirePool(m, l)), () => local.then(l => construirePool({}, l)));
 }
 
-function construirePool(m) {
-  pool.nouvelles = (m.nouvelles || []).map(f => ({ type: 'nouvelle', src: 'assets/nouvelles/' + f }));
-  pool.positifs = (m.positifs || []).map(f => ({ type: 'positif', src: 'assets/positif/' + f }));
+function construirePool(m, l = {}) {
+  pool.nouvelles = (m.nouvelles || []).map(f => ({ type: 'nouvelle', src: 'assets/nouvelles/' + f }))
+    .concat((l.nouvelles || []).map(f => ({ type: 'nouvelle', src: 'assets/local/' + f, local: true })));
+  pool.positifs = (m.positifs || []).map(f => ({ type: 'positif', src: 'assets/positif/' + f }))
+    .concat((l.positifs || []).map(f => ({ type: 'positif', src: 'assets/local/' + f, local: true })));
   // images de remplacement générées, tant qu'il n'y a pas de vrais clips
   if (!pool.nouvelles.length) for (let i = 0; i < 6; i++) pool.nouvelles.push({ type: 'nouvelle', src: null });
   if (!pool.positifs.length) for (let i = 0; i < 3; i++) pool.positifs.push({ type: 'positif', src: null });
