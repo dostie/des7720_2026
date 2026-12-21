@@ -12,8 +12,9 @@
 //   positif = tirage au hasard après quelques nouvelles, jamais deux de suite (récompense variable)
 
 const VERSION = {
-  numero: 'v13',
+  numero: 'v14',
   modifs: [
+    'le logo Dopamine tombe seul 3,5 s avant les consignes de distance; les stores s\'ouvrent plus vite quand on s\'approche; reculer après le 100 % referme les stores en proportion de la distance, et le son baisse très lentement',
     'le logo tombe 3 s après la caméra avec un jingle synthétisé style années 80; trop près: un logo demande de reculer; tête tournée: un titre provocateur tombe, puis le défilement reprend',
     'les clips muets reçoivent une bande son d\'ambiance (assets/sons/)',
     'une main qui passe devant le visage ne referme plus les stores',
@@ -74,7 +75,7 @@ const REGLAGES = {
   },
   // Son des vidéos: léger (10 %) stores fermés, il monte avec l'ouverture jusqu'à 100 % (touche m: son coupé).
   // `pleine` = ouverture moyenne des lattes à laquelle le volume est maximal.
-  son: { active: true, plancher: 0.10, courbe: 1.0, pleine: 1.0, ambiance: 0.7, effets: 0.4 },   // ambiance: part du volume pour la bande son ajoutée aux clips muets; effets: volume du jingle   // 10 % stores fermés, 100 % stores ouverts
+  son: { active: true, plancher: 0.10, courbe: 1.0, pleine: 1.0, ambiance: 0.7, effets: 0.4, descente: 0.04 },   // ambiance: part du volume pour la bande son ajoutée aux clips muets; effets: volume du jingle   // 10 % stores fermés, 100 % stores ouverts; descente: part de volume perdue par seconde quand la personne recule (le son perce les lattes qui se ferment)
   paletteParfait: { ext: [70, 225, 95], ext2: [20, 190, 80], int: [255, 226, 0], pts: [230, 150, 0] },
   manifeste: 'medias.json',   // listes de noms de fichiers: nouvelles dans assets/nouvelles/, positifs dans assets/positif/
   manifesteLocal: 'medias.local.json',   // même forme, noms de fichiers dans assets/local/: clips non redistribuables, jamais versionnés (git les ignore)
@@ -137,6 +138,11 @@ const REGLAGES = {
     },
     manuelle: 2000,           // ms pendant lesquelles molette et flèches l'emportent sur la caméra
     presence: {
+      logoSeul: 3500,         // ms: le logo Dopamine reste seul après sa chute, avant les consignes de distance (et avant de valider le placement)
+      approcheVitesse: 2.0,   // s'approcher accélère l'ouverture: vitesse x (1 + ceci) quand la personne est tout près
+      reculLoin: 0.70,        // une fois les stores à 100 %, reculer les referme: fermés quand la largeur du visage tombe à cette part de celle du placement
+      reculPlein: 0.92,       // ... et ouverts à 100 % à cette part de la largeur du placement (petite marge contre le tremblement)
+      vitesseRecul: 0.6,      // part d'ouverture par seconde quand les stores se referment parce que la personne recule: tranquille
       intro: 3000,            // ms après la caméra: on voit les stores fermés et la vidéo défiler avec le son, puis le logo tombe (avec le jingle)
       annonceEntree: 1500,    // ms: un logo d'annonce tombe et rebondit
       annonceTenue: 3000,     // ms: durée minimale de lecture d'une annonce
@@ -246,6 +252,9 @@ let detourneAvant = false;
 let focusAvant = 0;         // regard accumulé avant que la tête se détourne, rendu au retour
 let reprise = false, repriseVue = false;   // la tête revient: les stores rouvrent vite
 let stats = { cadres: 0, main: 0, fps: 0, fpsMain: 0, debut: 0 };   // cadence de détection, pour le panneau v
+let ouvertPleine = false;   // les stores ont atteint 100 %: dès lors, reculer les referme en proportion de la distance
+let largeurPlace = 0;       // largeur du visage au moment du placement (référence pour le recul)
+let cibleRecul = 1, reculActif = false, sonT = 0;
 let declenche = false;      // le focus est plein, ou la personne s'est approchée: les stores iront à 100 % (jusqu'à ce qu'elle parte)
 let chuteDepuis = null;     // début de la chute du logo en bas de l'écran
 let enchaine = false;       // stores ouverts à plus de 50 %: les vidéos s'enchaînent (sinon, boucle)
@@ -297,7 +306,7 @@ function draw() {
     if (!video) titreMode = ouverture < 0.05 ? 'logo' : 'aucun';              // sans caméra: molette et flèches
     else if (titreMode !== 'logo') { titreMode = 'logo'; logoDepuis = maintenant; if (introFaite) sonLogo('fanfare'); }   // personne: le logo revient (avec le jingle) et pulse
   } else if (!valide) {
-    titreMode = 'guide';                                                      // aides de distance jusqu'au "c'est bon"
+    titreMode = maintenant - debutIntro < REGLAGES.camera.presence.intro + REGLAGES.camera.presence.logoSeul ? 'logo' : 'guide';   // Dopamine d'abord, puis les aides de distance jusqu'au "c'est bon"
   } else if (chuteDepuis !== null && maintenant - chuteDepuis < REGLAGES.camera.presence.chute) {
     titreMode = 'chute';                                                      // le logo tombe en bas de l'écran
   } else {
@@ -607,7 +616,10 @@ function motPop(txt, y, taille, largeurMax) {
 function majSon(ouverture) {
   const S = REGLAGES.son;
   const ouvert = constrain(ouverture / S.pleine, 0, 1);
-  sonNiveau = S.active && sonPermis ? S.plancher + (1 - S.plancher) * Math.pow(ouvert, S.courbe) : 0;   // 10 % au minimum, même stores fermés
+  const voulu = S.active && sonPermis ? S.plancher + (1 - S.plancher) * Math.pow(ouvert, S.courbe) : 0;   // 10 % au minimum, même stores fermés
+  const dtSon = Math.min((millis() - sonT) / 1000, 0.1); sonT = millis();
+  // quand la personne recule, les stores se ferment mais le son garde son niveau et ne baisse que très lentement: il perce les lattes
+  sonNiveau = reculActif && voulu < sonNiveau ? Math.max(voulu, sonNiveau - S.descente * dtSon) : voulu;
   [cur, prev].forEach(it => {
     if (it && it.video) {
       it.video.elt.muted = !(S.active && sonPermis);
@@ -1165,7 +1177,7 @@ function appliquerCamera(maintenant, dt) {
     else if (maintenant - visage.vu > P.absence) {
       presentDepuis = null;
       valide = false; valideDepuis = null; placeDepuis = null; reculeDepuis = null;
-      logoTombe = false; chuteDepuis = null; declenche = false; guideCle = ''; focus = 0; focusAvant = 0;
+      logoTombe = false; chuteDepuis = null; declenche = false; ouvertPleine = false; cibleRecul = 1; reculActif = false; guideCle = ''; focus = 0; focusAvant = 0;
     }
 
     // tête pivotée (nez décalé) ou visage perdu alors que la personne était là
@@ -1187,13 +1199,14 @@ function appliquerCamera(maintenant, dt) {
       let cle = 'parfait';
       if (r > 1.5) cle = 'recule'; else if (r > 1.25) cle = 'encore'; else if (r > haut) cle = 'presque';
       else if (r < V.tropLoin) cle = 'approche';
-      if (cle !== guideCle) { guideCle = cle; guideDepuis = Math.max(maintenant, debutIntro + P.intro); }   // les aides attendent la fin de l'intro
+      if (cle !== guideCle) { guideCle = cle; guideDepuis = Math.max(maintenant, debutIntro + P.intro + P.logoSeul); }   // les aides attendent la fin de l'intro et du logo seul
     }
     if (!valide) {
       if (bonne) {
         if (placeDepuis === null) { placeDepuis = maintenant; visage.yawZero = visage.yaw; }
         else visage.yawZero += (visage.yaw - visage.yawZero) * 0.15;    // pendant le "ne bougez plus", la personne regarde la fenêtre: sa tête de face
-        if (maintenant - placeDepuis > V.place) {
+        if (maintenant - placeDepuis > V.place && maintenant - debutIntro > P.intro + P.logoSeul) {   // le logo Dopamine d'abord, seul
+          largeurPlace = visage.largeur;
           valide = true; valideDepuis = maintenant; chuteDepuis = maintenant; logoTombe = true;   // le logo tombe en bas de l'écran
           sonLogo('whoosh');
         }
@@ -1241,11 +1254,21 @@ function appliquerCamera(maintenant, dt) {
 
     // cible: fermé sans personne, pendant les aides et tête pivotée; à moitié fermé après le logo; 100 % une fois déclenché
     let cible = 0;
+    reculActif = false;
     if (maintenant - debutIntro < P.intro) cible = 0;                                          // intro: on entrevoit l'image
     else if (presentDepuis === null || !valide || detourne) cible = 0;
     else if (annonce && annonce.sortie === null) cible = 0;                                     // une annonce est affichée: stores fermés
     else if (reprise && (regardDepuis === null || maintenant - regardDepuis < G.delaiRetour)) cible = 0;   // au retour: un court délai
-    else if (declenche) cible = 1;                                                              // ne se referme jamais tant qu'elle regarde
+    else if (declenche) {                                                                       // ouvert à 100 %; reculer ensuite referme en proportion de la distance
+      if (ouvertureLisse >= 0.97) ouvertPleine = true;
+      if (ouvertPleine && largeurPlace > 0) {
+        if (vuRecent) {
+          const loin = largeurPlace * P.reculLoin, haut2 = largeurPlace * P.reculPlein;
+          cibleRecul = constrain((visage.largeur - loin) / (haut2 - loin), 0, 1);
+        }
+        cible = cibleRecul; reculActif = true;
+      } else { cible = 1; reculActif = false; }
+    }
     else if (maintenant - chuteDepuis > 200) cible = P.entrouvre;                               // le logo part, les stores s'entrouvrent
     if (presentDepuis === null) { reprise = false; repriseVue = false; }
     ouvertureCible = cible;
@@ -1256,9 +1279,10 @@ function appliquerCamera(maintenant, dt) {
   const ferme = ouvertureCible < ouvertureLisse - 0.01;
   if (reprise && ouvertureCible > ouvertureLisse + 0.03) repriseVue = true;
   if (reprise && repriseVue && ouvertureLisse >= ouvertureCible - 0.03) { reprise = false; repriseVue = false; }
-  let vitesse = P.vitesseOuvre + (P.vitesseMax - P.vitesseOuvre) * ouvertureLisse * ouvertureLisse;
+  const elan = video && !manuel ? 1 + P.approcheVitesse * constrain(cibleDist / 0.95, 0, 1) : 1;   // plus la personne s'approche, plus ça s'ouvre vite
+  let vitesse = (P.vitesseOuvre + (P.vitesseMax - P.vitesseOuvre) * ouvertureLisse * ouvertureLisse) * elan;
   if (reprise) vitesse = P.vitesseReprise;
-  if (ferme) vitesse = presentDepuis === null ? P.vitesseDepart : P.vitesseFerme;
+  if (ferme) vitesse = presentDepuis === null ? P.vitesseDepart : (reculActif && !detourne ? P.vitesseRecul : P.vitesseFerme);
   if (manuel || !video) vitesse = P.vitesseMax * 1.5;                                           // molette et flèches: vif
   const voulu = (ouvertureCible - ouvertureLisse) * (ferme ? 3.5 : 3);                          // ralentit en arrivant
   ouvertureLisse += constrain(voulu, -vitesse, vitesse) * dt;
