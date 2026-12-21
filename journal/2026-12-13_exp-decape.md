@@ -20,7 +20,7 @@ Gratter, avec la souris ou la main, comme si on déchirait une couche pour rév�
 - (v1) Il ne faut pas informer l'utilisateur que son image sera prise.
 - (v2) La puissance de décapage fonctionne assez bien.
 - (v3) Je passe à l'essai avec les mains et l'orientation de la tête. Pas de suivi des yeux, c'est pas assez précis: on oriente la tête comme si des lasers sortaient des yeux du participant.
-- La version avant la tête et les mains pour « gratter » est intéressante, car elle est presque méditative. Mais l'action de la souris est trop fatigante.
+- La version avec la tête et les mains pour « gratter » est intéressante, car elle est presque méditative. Mais l'action de la souris est trop fatigante.
 
 ## Prochaine piste
 - Demander moins de mouvement circulaire.
