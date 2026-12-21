@@ -20,6 +20,7 @@ const VERSION = {
     'stores à moitié fermés après le logo: 3 s de regard, ou s\'approcher, ouvre à 100 % (lent puis de plus en plus vite); ils ne se referment que si la tête pivote',
     'la vidéo joue en boucle avec un son léger (10 %) jusqu\'à 50 % d\'ouverture, puis les vidéos s\'enchaînent et le son suit l\'ouverture',
     'balayage du geste de la main (ou du bras) dans les quatre sens, sans animer les stores',
+    'vers 90 % d\'ouverture les lattes deviennent floues et transparentes (effet de mise au point)',
     'compteur lumineux années 80 en haut à gauche; bande défilante façon chaîne d\'info avec le bloc DOPAMINE',
     'plus de VRAI/FAUX, de bandeau ni de rebord gris: la bande déroulante seule, et le temps passé en petit',
     'clips locaux non redistribuables: assets/local/ et medias.local.json, ignorés par git; crédits et licences dans CREDITS.md',
@@ -149,6 +150,7 @@ const REGLAGES = {
     }
   },
 
+  flou: { debut: 0.78, fin: 0.97, max: 14 },   // ouverture à partir de laquelle les lattes se floutent, ouverture où elles disparaissent, flou maximal en pixels
   cadre: { marge: 0.03, epaisseur: 0.03, rebord: 0 } // parts de la plus petite dimension
 };
 
@@ -473,6 +475,16 @@ function dessinerLattes(L) {
   const n = lattes.length;
   const h = L.ph / n;
   noStroke();
+  // vers 90 % d'ouverture les lattes sortent du plan de mise au point: elles deviennent floues et transparentes, comme
+  // les stores d'une vraie fenêtre quand l'oeil se fixe sur ce qu'il y a derrière
+  const ouv = ouvertureMoyenne();
+  const t = constrain((ouv - REGLAGES.flou.debut) / (REGLAGES.flou.fin - REGLAGES.flou.debut), 0, 1);
+  const lisse = t * t * (3 - 2 * t);
+  if (lisse >= 0.995) return;
+  const ctx = drawingContext;
+  ctx.save();
+  ctx.globalAlpha = 1 - lisse;
+  if (lisse > 0.02) ctx.filter = 'blur(' + (lisse * REGLAGES.flou.max).toFixed(1) + 'px)';
   lattes.forEach((s, i) => {
     const f = Math.abs(s.a);
     const bh = lerp(3, h * REGLAGES.plafond, f);
@@ -486,6 +498,7 @@ function dessinerLattes(L) {
     fill(255, (nuit ? 22 : 40) * f);       // reflet sur le dessus
     rect(L.px, yc - bh / 2, L.pw, 1.5);
   });
+  ctx.restore();
   noStroke();
 }
 
