@@ -150,7 +150,7 @@ const REGLAGES = {
       zoneY: 0.9,             // idem à la verticale: au-dessus et en dessous du nez
       duree: 700,             // ms maximum pour la traverser
       trou: 400,              // ms sans détection de la main avant d'oublier le geste (la détection clignote)
-      verrou: 700             // ms entre deux balayages de la main
+      verrou: 1100            // ms entre deux balayages de la main
     },
     manuelle: 2000,           // ms pendant lesquelles molette et flèches l'emportent sur la caméra
     presence: {
@@ -1212,7 +1212,10 @@ function evaluerGeste(maintenant) {
     }
   }
   geste.dx = Math.abs(dy) > Math.abs(dx) ? dy : dx;
-  if (h.length < 2 || maintenant - geste.dernier <= M.verrou) return;
+  // sécurité: après un balayage, le reste du mouvement (fin du geste, retour du bras, changement de direction) ne compte pas.
+  // Pendant le verrou, on oublie ce que la main fait: le prochain balayage doit repartir d'un geste neuf.
+  if (maintenant - geste.dernier <= M.verrou) { h.length = 0; return; }
+  if (h.length < 2) return;
   const horiz = Math.abs(dx) > minX && Math.abs(dx) > Math.abs(dxy) * 1.2 && Math.abs(dx) / dxt > M.vitesse;
   const vert = Math.abs(dy) > minY && Math.abs(dy) > Math.abs(dyx) * 1.2 && Math.abs(dy) / dyt > M.vitesse;
   if (!horiz && !vert) return;
