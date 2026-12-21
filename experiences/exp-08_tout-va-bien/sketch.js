@@ -23,7 +23,7 @@ const VERSION = {
     'la vidéo joue en boucle avec un son léger (10 %) jusqu\'à 50 % d\'ouverture, puis les vidéos s\'enchaînent et le son suit l\'ouverture',
     'balayage du geste de la main (ou du bras) dans les quatre sens, sans animer les stores',
     'vers 90 % d\'ouverture les lattes deviennent floues et transparentes (effet de mise au point)',
-    'le clic de départ passe en plein écran (échap en sort, f le remet)',
+    'plein écran un instant après l\'autorisation de la caméra (sinon au prochain clic); échap en sort, f le remet',
     'le compteur de temps devant la fenêtre avance enfin',
     'compteur lumineux années 80 en haut à gauche; bande défilante façon chaîne d\'info avec le bloc DOPAMINE',
     'plus de VRAI/FAUX, de bandeau ni de rebord gris: la bande déroulante seule, et le temps passé en petit',
@@ -344,6 +344,7 @@ function mouseWheel(e) {
 }
 
 function keyPressed() {
+  essaiPleinEcran();
   if (etat === 'accueil') commencer();
   const fleche = [UP_ARROW, DOWN_ARROW, LEFT_ARROW, RIGHT_ARROW].includes(keyCode) || key === ' ';
   if (keyCode === UP_ARROW || keyCode === DOWN_ARROW) derniereManuelle = millis();
@@ -363,6 +364,7 @@ function keyPressed() {
 }
 
 function mousePressed() {
+  essaiPleinEcran();
   if (etat === 'accueil') { commencer(); return; }
   appui = { x: mouseX, y: mouseY, t: millis() };
 }
@@ -979,7 +981,6 @@ function commencer() {
   etat = 'repos';
   sonPermis = true;            // le clic autorise le son des vidéos
   ctxAudio();                  // et le jingle (créé pendant le geste)
-  try { if (!fullscreen()) fullscreen(true); } catch (e) { /* le plein écran se refuse parfois: touche f en secours */ }   // le clic permet le plein écran; échap en sort
   demarrerCamera(lirePreference());
 }
 
@@ -1007,8 +1008,20 @@ async function demarrerCamera(id) {
     video = null;
   }
   demarrage = false;
-  if (!pret) { pret = true; debutIntro = millis(); debutPage = millis(); logoDepuis = millis(); }   // caméra accordée (ou refusée): le logo tombe
+  if (!pret) { pret = true; debutIntro = millis(); debutPage = millis(); logoDepuis = millis(); setTimeout(pleinEcran, 600); }   // plein écran un instant après l'autorisation, pour ne pas couvrir la fenêtre de la caméra   // caméra accordée (ou refusée): le logo tombe
 }
+
+// Plein écran après l'autorisation de la caméra. Le navigateur n'accepte que peu de temps après un geste: s'il refuse
+// (autorisation lente), le prochain clic ou la prochaine touche le déclenche. Échap en sort; la touche f le remet.
+let pleinEcranEnAttente = false;
+function pleinEcran() {
+  try {
+    if (document.fullscreenElement) return;
+    const p = document.documentElement.requestFullscreen ? document.documentElement.requestFullscreen() : null;
+    if (p && p.catch) p.catch(() => { pleinEcranEnAttente = true; });
+  } catch (e) { pleinEcranEnAttente = true; }
+}
+function essaiPleinEcran() { if (pleinEcranEnAttente && pret) { pleinEcranEnAttente = false; pleinEcran(); } }
 
 function arreterCamera() {
   if (flux) flux.getTracks().forEach(t => t.stop());
