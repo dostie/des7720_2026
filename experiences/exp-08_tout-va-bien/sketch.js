@@ -12,8 +12,9 @@
 //   positif = tirage au hasard après quelques nouvelles, jamais deux de suite (récompense variable)
 
 const VERSION = {
-  numero: 'v12',
+  numero: 'v13',
   modifs: [
+    'une main qui passe devant le visage ne referme plus les stores',
     'plus de calibrage: la distance de départ est fixe (visage et mi-poitrine dans l\'image), les aides disent de reculer; la distance ne sert qu\'à déclencher le début',
     'le logo DOPAMINE pulse quand personne n\'est là, et tombe en bas de l\'écran quand la personne est bien placée; plus aucun logo ni accroche ensuite',
     'stores à moitié fermés après le logo: 3 s de regard, ou s\'approcher, ouvre à 100 % (lent puis de plus en plus vite); ils ne se referment que si la tête pivote',
@@ -140,6 +141,8 @@ const REGLAGES = {
       seuilRetour: 0.12,      // hystérésis: une fois pivotée, la tête doit revenir sous cet écart pour être de face
       delaiDetourne: 300,     // ms de tête pivotée avant de refermer (vite)
       delaiRetour: 600,       // ms de tête de face avant de rouvrir (puis la réouverture est rapide)
+      delaiMain: 1500,        // ms: une main vue depuis moins longtemps protège contre la perte ou la rotation du visage
+      graceMain: 2500,        // ms de plus avant de considérer le visage perdu quand une main le cache
       delaiFocus: 0,          // ms de regard avant que le temps de focus commence
       dureeFocus: 3000        // ms de regard de face pour déclencher l'ouverture complète
     }
@@ -1000,7 +1003,9 @@ function appliquerCamera(maintenant, dt) {
   const P = REGLAGES.camera.presence, G = REGLAGES.camera.regard, V = REGLAGES.camera.visage;
   const manuel = maintenant - derniereManuelle < REGLAGES.camera.manuelle;
   if (video && !manuel) {
-    const vuRecent = maintenant - visage.vu < V.perdu;
+    // une main devant le visage le cache ou fausse sa rotation: tant qu'une main est vue (et un peu après), on garde l'état
+    const mainRecente = maintenant - geste.vue < G.delaiMain;
+    const vuRecent = maintenant - visage.vu < V.perdu + (mainRecente ? G.graceMain : 0);
     const X = V.depart, haut = 1 + V.tolerance;
     const r = vuRecent ? visage.largeur / X : 0;      // 1 = à la distance de départ, plus grand = plus près
 
@@ -1015,7 +1020,7 @@ function appliquerCamera(maintenant, dt) {
     // tête pivotée (nez décalé) ou visage perdu alors que la personne était là
     const ecartTete = Math.abs(visage.yaw - visage.yawZero);                   // par rapport à la position de face de cette personne
     const seuilTete = detourneDepuis !== null ? G.seuilRetour : G.seuilTete;   // hystérésis: sortir est plus facile qu'entrer
-    if (vuRecent && ecartTete > seuilTete) { if (detourneDepuis === null) detourneDepuis = maintenant; }
+    if (vuRecent && !(mainRecente && !detourne) && ecartTete > seuilTete) { if (detourneDepuis === null) detourneDepuis = maintenant; }
     else detourneDepuis = null;
     detourne = (detourneDepuis !== null && maintenant - detourneDepuis > G.delaiDetourne) ||
                (!vuRecent && presentDepuis !== null);
