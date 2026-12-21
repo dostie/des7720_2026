@@ -30,9 +30,6 @@ ul { margin: 0; padding-left: 2ch; }
 .box h3 { font: inherit; font-weight: 700; margin: 0 0 .5rem; }
 .box p { margin: 0 0 .75rem; }
 .box summary { cursor: pointer; color: var(--dim); }
-.espace { margin: 1rem 0 1.5rem; width: min(calc(100vw - 3rem), 900px); }
-.espace img { width: 100%; height: auto; display: block; }
-.espace figcaption { margin-top: .4rem; }
 .prompt { font-size: .85em; color: var(--dim); margin: .5rem 0 0; }
 @media (max-width: 800px) { .take { grid-template-columns: 1fr; } }
 </style>
@@ -43,27 +40,6 @@ ul { margin: 0; padding-left: 2ch; }
 <div class="dim">DES7720, projet final, Sébastien Dostie</div>
 
 <div id="maquette"></div>
-
-<h2>Mises en situation</h2>
-<div class="dim">Images générées (Nano Banana 3, 16:9). Pour chacune, la légende puis le prompt.</div>
-<section class="takes" aria-label="Mises en situation">
-  <div class="take">
-    <img loading="lazy" src="projet/images/T1_art-center_v3.jpg" alt="Salle d&#x27;exposition">
-    <div class="box">
-      <h3>Salle d&#x27;exposition</h3>
-      <p>Un visiteur seul, vu de dos, à bonne distance d&#x27;une fenêtre pleine hauteur dont les stores laissent filtrer la vidéo. Quelques spectateurs flous au premier plan (amorces) regardent la scène et créent de la profondeur.</p>
-      <details open><summary>Prompt</summary><p class="prompt">Use the first reference image for the composition: the same dark contemporary art center gallery, the same camera angle, and above all the same distance between the lone visitor and the window, so the visitor stays small, isolated and clearly readable in the middle ground, seen from behind, lit by thin bands of saturated magenta and electric blue light. Use the second reference image for the scale and design of the installation Tout va bien ?!: a slim, full-height, floor-level window (plein pied) whose frame rests directly on the floor, no legs, no stand, 9 feet tall and about 14 feet wide, horizontal Venetian blinds partly open with high-intensity video light bleeding through. Keep the visitor to window relationship from the first image, with the same sense of vast empty space between them. New: very few other people, no dense crowd. Place two or three dark, out-of-focus silhouettes in the near foreground at the edges of the frame (amorces), seen from behind and slightly cropped, heavily blurred with a shallow depth of field, as if the camera shoots past them, all turned toward the visitor and the window. This foreground layer creates depth. Optionally one or two very faint, sharp but tiny silhouettes standing far back. Near darkness, polished concrete floor with colored reflections. Eye level, 35mm lens, wide shot, photorealistic, believable materials, no text, no logos.</p></details>
-    </div>
-  </div>
-  <div class="take">
-    <img loading="lazy" src="projet/images/T5_street-night_v3.jpg" alt="Place publique, de nuit">
-    <div class="box">
-      <h3>Place publique, de nuit</h3>
-      <p>La fenêtre pleine hauteur repose directement sur le pavé, au centre d&#x27;une place sous la pluie. Une ou deux personnes l&#x27;observent à quelques mètres, pendant que la lumière de la vidéo se reflète sur le sol mouillé.</p>
-      <details open><summary>Prompt</summary><p class="prompt">Keep the same public square at night in the rain, the same plaza, fountain, benches, trees, cafe terraces, old stone buildings, wet pavement and colored reflections as the reference image. Change the installation Tout va bien ?!: it is a full-height, floor-level window (plein pied). The slim dark frame goes all the way down and its bottom edge rests directly on the pavement, like a tall opening or doorway standing on the ground. No legs, no feet, no stand, no support structure, no base, no stilts. It is 9 feet tall and about 14 feet wide, very slim in depth, with horizontal Venetian blinds slowly closing and a high-intensity video light bleeding through, spilling colored light onto the wet ground in front of it. New: one or two people stand a few meters away from the installation, not walking, simply observing it, seen from behind or in profile, one with an umbrella. A few other pedestrians cross the square far in the background. Sodium streetlights and warm cafe light, rain streaks. Eye level, 35mm lens, wide shot, photorealistic, believable materials, no text, no logos.</p></details>
-    </div>
-  </div>
-</section>
 
 <h2>Le concept</h2>
 <p>Une fenêtre plein pied, stores fermés. En s'approchant, les lattes s'entrouvrent sur un écran de nouvelles qui ne s'arrête jamais. Un balayage fait passer à la suivante, toujours un peu plus alarmante. De temps en temps, au hasard, une image douce arrive (un bébé, un champ de fleurs). Un compteur discret sur le rebord additionne le temps passé devant la fenêtre.</p>
@@ -77,10 +53,6 @@ ul { margin: 0; padding-left: 2ch; }
 <p>Situer l'installation en pleine forêt ou dans un jardin est un geste critique qui s'adresse à nous tous. Nous passons notre temps le regard rivé vers le bas, sur un dispositif qui nous absorbe dans un trou sans fond de contenu, alors que le vrai contenu est tout autour de nous.</p>
 <p>Dans la clairière, la fenêtre devient ce dispositif: elle aspire l'attention pendant que la lumière, les arbres, les animaux et l'eau passent inaperçus. Il n'y a pas de téléphone dans l'image. L'installation est elle-même l'appareil, et le contraste avec la beauté de ce qui l'entoure porte la critique.</p>
 <p>Le même geste fonctionne en milieu urbain, sur une place publique ou dans un parc. La beauté y est aussi tout autour: les gens, les arbres, les événements qui passent, chacun à son rythme. Nous ne la remarquons plus, parce que nous vivons maintenant au rythme de l'algorithme.</p>
-<figure class="espace">
-<img loading="lazy" src="projet/images/espace-public.jpg" alt="L'installation sur une place publique, de nuit sous la pluie, avec des passants autour">
-<figcaption class="dim">Espace public: la fenêtre sur une place, pendant que la vie passe autour.</figcaption>
-</figure>
 <h3>Le parcours</h3>
 <ul>
 <li><a href="journal.html?f=journal/cheminement.md">le cheminement, du cours 1 à aujourd'hui</a></li>
@@ -89,6 +61,35 @@ ul { margin: 0; padding-left: 2ch; }
 
 <a class="cta" href="experiences/exp-08_tout-va-bien/">[ ouvrir l'expérience p5.js ]</a>
 <div class="dim" style="margin-top:.5rem">Chrome, plein écran (touche f). Molette ou flèches haut/bas pour s'approcher, glisser ou flèches gauche/droite pour passer à la suivante.</div>
+
+<h2>Mises en situation</h2>
+<div class="dim">Images générées (Nano Banana 3, 16:9). Pour chacune, la légende puis le prompt.</div>
+<section class="takes" aria-label="Mises en situation">
+  <div class="take">
+    <img loading="lazy" src="projet/images/T1_art-center_v3.jpg" alt="Salle d&#x27;exposition">
+    <div class="box">
+      <h3>Salle d&#x27;exposition</h3>
+      <p>Un visiteur seul, vu de dos, à bonne distance d&#x27;une fenêtre pleine hauteur dont les stores laissent filtrer la vidéo. Quelques spectateurs flous au premier plan (amorces) regardent la scène et créent de la profondeur.</p>
+      <details open><summary>Prompt</summary><p class="prompt">Use the first reference image for the composition: the same dark contemporary art center gallery, the same camera angle, and above all the same distance between the lone visitor and the window, so the visitor stays small, isolated and clearly readable in the middle ground, seen from behind, lit by thin bands of saturated magenta and electric blue light. Use the second reference image for the scale and design of the installation Tout va bien ?!: a slim, full-height, floor-level window (plein pied) whose frame rests directly on the floor, no legs, no stand, 9 feet tall and about 14 feet wide, horizontal Venetian blinds partly open with high-intensity video light bleeding through. Keep the visitor to window relationship from the first image, with the same sense of vast empty space between them. New: very few other people, no dense crowd. Place two or three dark, out-of-focus silhouettes in the near foreground at the edges of the frame (amorces), seen from behind and slightly cropped, heavily blurred with a shallow depth of field, as if the camera shoots past them, all turned toward the visitor and the window. This foreground layer creates depth. Optionally one or two very faint, sharp but tiny silhouettes standing far back. Near darkness, polished concrete floor with colored reflections. Eye level, 35mm lens, wide shot, photorealistic, believable materials, no text, no logos.</p></details>
+    </div>
+  </div>
+  <div class="take">
+    <img loading="lazy" src="projet/images/T5_street-night_v4.jpg" alt="Place des Festivals, Montréal">
+    <div class="box">
+      <h3>Place des Festivals, Montréal</h3>
+      <p>La fenêtre pleine hauteur repose directement sur le dallage de la Place des Festivals, à Montréal, sous une pluie légère. Une ou deux personnes l&#x27;observent à quelques mètres, pendant que la lumière de la vidéo se reflète sur le granit mouillé et dans les jets de la fontaine.</p>
+      <details open><summary>Prompt</summary><p class="prompt">Keep the installation Tout va bien ?! exactly as in the reference image: a slim, full-height, floor-level window (plein pied), its frame resting directly on the ground with no legs or stand, 9 feet tall and about 14 feet wide, horizontal Venetian blinds slowly closing with high-intensity video light bleeding through, one or two people observing from a few meters away, same scale and mood, night and light rain. Change only the location: it now stands in the Place des Festivals at Place des Arts in the Quartier des spectacles, Montreal. A vast open urban plaza with a large flat granite deck and the in-ground fountain jets scattered across the paving (water jets rising from the ground, lit from below), tall slender luminous light towers around the plaza, modern glass-walled pavilions, and the modernist concrete and glass facades of the Place des Arts performance halls rising around the square, with warm lit windows. Colored light from the installation reflects on the wet granite and in the fountain spray. A few pedestrians with umbrellas cross the plaza far in the background. Eye level, 35mm lens, wide shot, photorealistic, believable materials, no readable signage, no text, no logos.</p></details>
+    </div>
+  </div>
+  <div class="take">
+    <img loading="lazy" src="projet/images/T7_forest-garden_v10.jpg" alt="Forêt">
+    <div class="box">
+      <h3>Forêt</h3>
+      <p>En pleine forêt, la fenêtre devient le dispositif qui aspire notre attention pendant que la lumière, les arbres, les animaux et l&#x27;eau passent inaperçus. Il n&#x27;y a aucun téléphone dans l&#x27;image: l&#x27;installation est elle-même l&#x27;appareil. Deux participants se tiennent devant elle, un couple assis sur un billot les observe, et une personne à gauche regarde son téléphone.</p>
+      <details open><summary>Prompt</summary><p class="prompt">Keep everything from the reference image exactly as is, including the installation. One change only: move the two standing participants, seen from behind, even closer to the window, standing just to the right of the fern, directly beside it, a few steps in front of the window, in the colored light it casts on the ground. Same size and pose, same two people, the fern stays visible at their left. Eye level, 35mm lens, wide shot, photorealistic, cinematic, no text, no logos, no annotations.</p></details>
+    </div>
+  </div>
+</section>
 
 <script>
 try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); } catch (e) {}
