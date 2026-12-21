@@ -10,7 +10,7 @@
 [data-theme="dark"] { --bg:#111; --fg:#ddd; --dim:#777; --ac:#ff922b; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--fg); }
-body { font: 14px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; padding: 2rem 1.5rem 4rem; max-width: 76ch; }
+body { font: 14px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; padding: 2rem 1.5rem 4rem; max-width: none; }
 a { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--dim); }
 a:hover { color: var(--ac); border-bottom-color: var(--ac); }
 h1 { font: inherit; font-weight: 700; margin: 1.5rem 0 0; }
@@ -21,17 +21,31 @@ p { margin: 0 0 1rem; }
 #maquette { margin: 1.5rem 0 0; }
 #maquette img, #maquette video { width: 100%; height: auto; display: block; }
 .cta { display: inline-block; margin: 1rem 0 0; padding: .4rem 1rem; border: 1px solid var(--fg); }
-.cta:hover { border-color: var(--ac); }
+.cta { position: relative; }
+.cta:hover { border-color: var(--ac); color: var(--ac); }
+.cta .bille { position: absolute; left: 0; top: 0; width: 1ch; height: 1em; line-height: 1; pointer-events: none; transform: translate(-50%, -50%); font-weight: 700; }
 ul { margin: 0; padding-left: 2ch; }
-.takes { display: flex; flex-direction: column; gap: 2rem; width: min(calc(100vw - 3rem), 1200px); margin: 1rem 0 0; }
-.take { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem; align-items: start; }
-.take img { width: 100%; height: auto; display: block; }
+body > p, body > ul, body > div.dim, #maquette { max-width: 76ch; }
+.deux { display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 76ch); gap: 3rem; align-items: start; }
+.gauche { min-width: 0; }
+.droite { order: -1; display: flex; flex-direction: column; gap: 2rem; margin-top: 2.2rem; }
+.situ { margin: 0; }
+.situ img { width: 100%; height: auto; display: block; }
+.situ { position: relative; }
+.situ img { cursor: pointer; }
+.situ .info { display: none; position: absolute; inset: 0; overflow: auto; padding: 1rem 1.25rem; background: rgba(0,0,0,.86); color: #ddd; font-size: .85em; line-height: 1.5; cursor: pointer; }
+.situ.ouvert .info { display: block; }
+.situ .info b { display: block; color: #fff; margin-bottom: .4rem; }
+.situ .info .prompt { color: #aaa; margin-top: .75rem; }
+.situ .astuce { position: absolute; right: .5rem; bottom: .5rem; padding: 0 .5rem; background: rgba(0,0,0,.6); color: #ddd; font-size: .8em; pointer-events: none; }
+.situ.ouvert .astuce { display: none; }
+
+@media (max-width: 1150px) { .deux { grid-template-columns: 1fr; } .droite { order: 0; margin-top: 1rem; } }
 .box { border: 1px solid var(--dim); padding: 1rem 1.25rem; }
 .box h3 { font: inherit; font-weight: 700; margin: 0 0 .5rem; }
 .box p { margin: 0 0 .75rem; }
 .box summary { cursor: pointer; color: var(--dim); }
 .prompt { font-size: .85em; color: var(--dim); margin: .5rem 0 0; }
-@media (max-width: 800px) { .take { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -41,9 +55,10 @@ ul { margin: 0; padding-left: 2ch; }
 
 <div id="maquette"></div>
 
+<div class="deux">
+<div class="gauche">
 <h2>Le concept</h2>
 <p>Une fenêtre plein pied, stores fermés. En s'approchant, les lattes s'entrouvrent sur un écran de nouvelles qui ne s'arrête jamais. Un balayage fait passer à la suivante, toujours un peu plus alarmante. De temps en temps, au hasard, une image douce arrive (un bébé, un champ de fleurs). Un compteur discret sur le rebord additionne le temps passé devant la fenêtre.</p>
-<p class="dim">Le propos et le regard critique sont développés dans la démarche, plus bas.</p>
 
 <h2>La démarche</h2>
 <h3>Intention: un regard sur notre relation au contenu</h3>
@@ -59,37 +74,33 @@ ul { margin: 0; padding-left: 2ch; }
 <li><a href="journal.html?f=journal/journal-de-bord.md">le journal de bord</a></li>
 </ul>
 
-<a class="cta" href="experiences/exp-08_tout-va-bien/">[ ouvrir l'expérience p5.js ]</a>
+<a class="cta" href="experiences/exp-08_tout-va-bien/">[ ouvrir l'expérience ]</a>
 <div class="dim" style="margin-top:.5rem">Chrome, plein écran (touche f). Molette ou flèches haut/bas pour s'approcher, glisser ou flèches gauche/droite pour passer à la suivante.</div>
+</div>
+<aside class="droite" aria-label="Mises en situation">
+<figure class="situ">
+<img loading="lazy" src="projet/images/T1_art-center_v3.jpg" alt="Salle d&#x27;exposition. Un visiteur seul, vu de dos, à bonne distance d&#x27;une fenêtre pleine hauteur dont les stores laissent filtrer la vidéo. Quelques spectateurs flous au premier plan (amorces) regardent la scène et créent de la profondeur." title="Salle d&#x27;exposition
 
-<h2>Mises en situation</h2>
-<div class="dim">Images générées (Nano Banana 3, 16:9). Pour chacune, la légende puis le prompt.</div>
-<section class="takes" aria-label="Mises en situation">
-  <div class="take">
-    <img loading="lazy" src="projet/images/T1_art-center_v3.jpg" alt="Salle d&#x27;exposition">
-    <div class="box">
-      <h3>Salle d&#x27;exposition</h3>
-      <p>Un visiteur seul, vu de dos, à bonne distance d&#x27;une fenêtre pleine hauteur dont les stores laissent filtrer la vidéo. Quelques spectateurs flous au premier plan (amorces) regardent la scène et créent de la profondeur.</p>
-      <details open><summary>Prompt</summary><p class="prompt">Use the first reference image for the composition: the same dark contemporary art center gallery, the same camera angle, and above all the same distance between the lone visitor and the window, so the visitor stays small, isolated and clearly readable in the middle ground, seen from behind, lit by thin bands of saturated magenta and electric blue light. Use the second reference image for the scale and design of the installation Tout va bien ?!: a slim, full-height, floor-level window (plein pied) whose frame rests directly on the floor, no legs, no stand, 9 feet tall and about 14 feet wide, horizontal Venetian blinds partly open with high-intensity video light bleeding through. Keep the visitor to window relationship from the first image, with the same sense of vast empty space between them. New: very few other people, no dense crowd. Place two or three dark, out-of-focus silhouettes in the near foreground at the edges of the frame (amorces), seen from behind and slightly cropped, heavily blurred with a shallow depth of field, as if the camera shoots past them, all turned toward the visitor and the window. This foreground layer creates depth. Optionally one or two very faint, sharp but tiny silhouettes standing far back. Near darkness, polished concrete floor with colored reflections. Eye level, 35mm lens, wide shot, photorealistic, believable materials, no text, no logos.</p></details>
-    </div>
-  </div>
-  <div class="take">
-    <img loading="lazy" src="projet/images/T5_street-night_v4.jpg" alt="Place des Festivals, Montréal">
-    <div class="box">
-      <h3>Place des Festivals, Montréal</h3>
-      <p>La fenêtre pleine hauteur repose directement sur le dallage de la Place des Festivals, à Montréal, sous une pluie légère. Une ou deux personnes l&#x27;observent à quelques mètres, pendant que la lumière de la vidéo se reflète sur le granit mouillé et dans les jets de la fontaine.</p>
-      <details open><summary>Prompt</summary><p class="prompt">Keep the installation Tout va bien ?! exactly as in the reference image: a slim, full-height, floor-level window (plein pied), its frame resting directly on the ground with no legs or stand, 9 feet tall and about 14 feet wide, horizontal Venetian blinds slowly closing with high-intensity video light bleeding through, one or two people observing from a few meters away, same scale and mood, night and light rain. Change only the location: it now stands in the Place des Festivals at Place des Arts in the Quartier des spectacles, Montreal. A vast open urban plaza with a large flat granite deck and the in-ground fountain jets scattered across the paving (water jets rising from the ground, lit from below), tall slender luminous light towers around the plaza, modern glass-walled pavilions, and the modernist concrete and glass facades of the Place des Arts performance halls rising around the square, with warm lit windows. Colored light from the installation reflects on the wet granite and in the fountain spray. A few pedestrians with umbrellas cross the plaza far in the background. Eye level, 35mm lens, wide shot, photorealistic, believable materials, no readable signage, no text, no logos.</p></details>
-    </div>
-  </div>
-  <div class="take">
-    <img loading="lazy" src="projet/images/T7_forest-garden_v10.jpg" alt="Forêt">
-    <div class="box">
-      <h3>Forêt</h3>
-      <p>En pleine forêt, la fenêtre devient le dispositif qui aspire notre attention pendant que la lumière, les arbres, les animaux et l&#x27;eau passent inaperçus. Il n&#x27;y a aucun téléphone dans l&#x27;image: l&#x27;installation est elle-même l&#x27;appareil. Deux participants se tiennent devant elle, un couple assis sur un billot les observe, et une personne à gauche regarde son téléphone.</p>
-      <details open><summary>Prompt</summary><p class="prompt">Keep everything from the reference image exactly as is, including the installation. One change only: move the two standing participants, seen from behind, even closer to the window, standing just to the right of the fern, directly beside it, a few steps in front of the window, in the colored light it casts on the ground. Same size and pose, same two people, the fern stays visible at their left. Eye level, 35mm lens, wide shot, photorealistic, cinematic, no text, no logos, no annotations.</p></details>
-    </div>
-  </div>
-</section>
+Un visiteur seul, vu de dos, à bonne distance d&#x27;une fenêtre pleine hauteur dont les stores laissent filtrer la vidéo. Quelques spectateurs flous au premier plan (amorces) regardent la scène et créent de la profondeur.
+
+Prompt: Use the first reference image for the composition: the same dark contemporary art center gallery, the same camera angle, and above all the same distance between the lone visitor and the window, so the visitor stays small, isolated and clearly readable in the middle ground, seen from behind, lit by thin bands of saturated magenta and electric blue light. Use the second reference image for the scale and design of the installation Tout va bien ?!: a slim, full-height, floor-level window (plein pied) whose frame rests directly on the floor, no legs, no stand, 9 feet tall and about 14 feet wide, horizontal Venetian blinds partly open with high-intensity video light bleeding through. Keep the visitor to window relationship from the first image, with the same sense of vast empty space between them. New: very few other people, no dense crowd. Place two or three dark, out-of-focus silhouettes in the near foreground at the edges of the frame (amorces), seen from behind and slightly cropped, heavily blurred with a shallow depth of field, as if the camera shoots past them, all turned toward the visitor and the window. This foreground layer creates depth. Optionally one or two very faint, sharp but tiny silhouettes standing far back. Near darkness, polished concrete floor with colored reflections. Eye level, 35mm lens, wide shot, photorealistic, believable materials, no text, no logos.">
+</figure>
+<figure class="situ">
+<img loading="lazy" src="projet/images/T7_forest-garden_v10.jpg" alt="Forêt. En pleine forêt, la fenêtre devient le dispositif qui aspire notre attention pendant que la lumière, les arbres, les animaux et l&#x27;eau passent inaperçus. Il n&#x27;y a aucun téléphone dans l&#x27;image: l&#x27;installation est elle-même l&#x27;appareil. Deux participants se tiennent devant elle, un couple assis sur un billot les observe, et une personne à gauche regarde son téléphone." title="Forêt
+
+En pleine forêt, la fenêtre devient le dispositif qui aspire notre attention pendant que la lumière, les arbres, les animaux et l&#x27;eau passent inaperçus. Il n&#x27;y a aucun téléphone dans l&#x27;image: l&#x27;installation est elle-même l&#x27;appareil. Deux participants se tiennent devant elle, un couple assis sur un billot les observe, et une personne à gauche regarde son téléphone.
+
+Prompt: Keep everything from the reference image exactly as is, including the installation. One change only: move the two standing participants, seen from behind, even closer to the window, standing just to the right of the fern, directly beside it, a few steps in front of the window, in the colored light it casts on the ground. Same size and pose, same two people, the fern stays visible at their left. Eye level, 35mm lens, wide shot, photorealistic, cinematic, no text, no logos, no annotations.">
+</figure>
+<figure class="situ">
+<img loading="lazy" src="projet/images/T5_street-night_v4.jpg" alt="Place des Festivals, Montréal. La fenêtre pleine hauteur repose directement sur le dallage de la Place des Festivals, à Montréal, sous une pluie légère. Une ou deux personnes l&#x27;observent à quelques mètres, pendant que la lumière de la vidéo se reflète sur le granit mouillé et dans les jets de la fontaine." title="Place des Festivals, Montréal
+
+La fenêtre pleine hauteur repose directement sur le dallage de la Place des Festivals, à Montréal, sous une pluie légère. Une ou deux personnes l&#x27;observent à quelques mètres, pendant que la lumière de la vidéo se reflète sur le granit mouillé et dans les jets de la fontaine.
+
+Prompt: Keep the installation Tout va bien ?! exactly as in the reference image: a slim, full-height, floor-level window (plein pied), its frame resting directly on the ground with no legs or stand, 9 feet tall and about 14 feet wide, horizontal Venetian blinds slowly closing with high-intensity video light bleeding through, one or two people observing from a few meters away, same scale and mood, night and light rain. Change only the location: it now stands in the Place des Festivals at Place des Arts in the Quartier des spectacles, Montreal. A vast open urban plaza with a large flat granite deck and the in-ground fountain jets scattered across the paving (water jets rising from the ground, lit from below), tall slender luminous light towers around the plaza, modern glass-walled pavilions, and the modernist concrete and glass facades of the Place des Arts performance halls rising around the square, with warm lit windows. Colored light from the installation reflects on the wet granite and in the fountain spray. A few pedestrians with umbrellas cross the plaza far in the background. Eye level, 35mm lens, wide shot, photorealistic, believable materials, no readable signage, no text, no logos.">
+</figure>
+</aside>
+</div>
 
 <script>
 try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); } catch (e) {}
@@ -98,7 +109,7 @@ try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 
   const zone = document.getElementById('maquette');
   const essais = [['img', 'projet/maquette.jpg'], ['img', 'projet/maquette.png'], ['video', 'projet/maquette.webm']];
   function suite(k) {
-    if (k >= essais.length) { zone.innerHTML = '<div class="dim">(maquette situationnelle à venir)</div>'; return; }
+    if (k >= essais.length) { zone.remove(); return; }   // aucune maquette: rien à afficher
     const [type, src] = essais[k], el = document.createElement(type);
     if (type === 'video') { el.controls = true; el.muted = true; el.loop = true; el.playsInline = true; }
     el.onerror = () => suite(k + 1);
@@ -106,6 +117,50 @@ try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 
     el.src = src;
   }
   suite(0);
+})();
+
+// Un clic sur une image des mises en situation ouvre sa légende et son prompt; un autre clic (ou Échap) les referme.
+document.querySelectorAll('.situ').forEach(function (f) {
+  var img = f.querySelector('img'), t = img.title.split('\n\n');
+  img.removeAttribute('title');
+  var info = document.createElement('div'); info.className = 'info';
+  var b = document.createElement('b'); b.textContent = t[0]; info.appendChild(b);
+  var leg = document.createElement('div'); leg.textContent = t[1] || ''; info.appendChild(leg);
+  var pr = document.createElement('div'); pr.className = 'prompt'; pr.textContent = (t[2] || '').replace(/^Prompt: /, 'Prompt: '); info.appendChild(pr);
+  var a = document.createElement('span'); a.className = 'astuce'; a.textContent = 'légende + prompt'; 
+  f.appendChild(info); f.appendChild(a);
+  f.tabIndex = 0; f.setAttribute('role', 'button'); f.setAttribute('aria-expanded', 'false');
+  function bascule() { var o = f.classList.toggle('ouvert'); f.setAttribute('aria-expanded', o ? 'true' : 'false'); }
+  f.addEventListener('click', bascule);
+  f.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bascule(); } if (e.key === 'Escape') { f.classList.remove('ouvert'); f.setAttribute('aria-expanded', 'false'); } });
+});
+
+// Au survol du bouton, une bille O > o > . fait le tour du cadre (comme la balle du logo et la traînée de la souris).
+(function () {
+  var b = document.querySelector('.cta');
+  if (!b || !matchMedia('(hover: hover)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var marques = ['O', 'o', '.'], couleurs = ['var(--ac)', 'var(--fg)', 'var(--dim)'], billes = [], raf = 0, s = 0, t0 = 0;
+  function pos(d, w, h) {                       // point sur le périmètre, à la distance d depuis le coin haut gauche
+    var P = 2 * (w + h); d = ((d % P) + P) % P;
+    if (d < w) return [d, 0];
+    if (d < w + h) return [w, d - w];
+    if (d < 2 * w + h) return [w - (d - w - h), h];
+    return [0, h - (d - 2 * w - h)];
+  }
+  function tour(t) {
+    var w = b.offsetWidth, h = b.offsetHeight;
+    s += (t - t0) * 0.28; t0 = t;
+    billes.forEach(function (e, i) { var q = pos(s - i * 16, w, h); e.style.left = q[0] + 'px'; e.style.top = q[1] + 'px'; });
+    raf = requestAnimationFrame(tour);
+  }
+  b.addEventListener('mouseenter', function () {
+    if (raf) return;
+    marques.forEach(function (m, i) { var e = document.createElement('span'); e.className = 'bille'; e.textContent = m; e.style.color = couleurs[i]; b.appendChild(e); billes.push(e); });
+    t0 = performance.now(); raf = requestAnimationFrame(tour);
+  });
+  b.addEventListener('mouseleave', function () {
+    cancelAnimationFrame(raf); raf = 0; billes.forEach(function (e) { e.remove(); }); billes = [];
+  });
 })();
 </script>
 <script src="trail.js"></script>
