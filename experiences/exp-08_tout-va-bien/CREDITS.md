@@ -70,3 +70,11 @@ Ces fichiers ne sont jamais versionnés: `.gitignore` ignore `assets/local/*` et
 2. Encoder en webm (voir le README), nom en lettres, chiffres et tirets.
 3. Licence ouverte (domaine public, CC0, CC BY avec crédit): mettre le fichier dans `assets/nouvelles/` ou `assets/positif/`, l'ajouter à `medias.json`, une ligne dans le premier tableau.
 4. Sinon: mettre le fichier dans `assets/local/`, l'ajouter à `medias.local.json` (même forme que `medias.json`, noms de fichiers seulement), une ligne dans le second tableau.
+
+## Sons d'ambiance (`assets/sons/`)
+
+Ajoutés aux clips muets pendant la lecture. Créés pour le projet avec ffmpeg (sons de test synthétiques), aucune source externe. Le jingle et les effets des logos sont synthétisés dans le code (Web Audio), sans fichier.
+
+| Fichier | Description | Source |
+|---|---|---|
+| `sons/ambiance-1.webm` à `ambiance-4.webm` | Accords synthétiques de 10 s, en boucle | Créés pour le projet avec ffmpeg |

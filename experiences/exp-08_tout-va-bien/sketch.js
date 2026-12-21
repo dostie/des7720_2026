@@ -14,6 +14,8 @@
 const VERSION = {
   numero: 'v13',
   modifs: [
+    'le logo tombe 3 s après la caméra avec un jingle synthétisé style années 80; trop près: un logo demande de reculer; tête tournée: un titre provocateur tombe, puis le défilement reprend',
+    'les clips muets reçoivent une bande son d\'ambiance (assets/sons/)',
     'une main qui passe devant le visage ne referme plus les stores',
     'plus de calibrage: la distance de départ est fixe (visage et mi-poitrine dans l\'image), les aides disent de reculer; la distance ne sert qu\'à déclencher le début',
     'le logo DOPAMINE pulse quand personne n\'est là, et tombe en bas de l\'écran quand la personne est bien placée; plus aucun logo ni accroche ensuite',
@@ -69,7 +71,7 @@ const REGLAGES = {
   },
   // Son des vidéos: léger (10 %) stores fermés, il monte avec l'ouverture jusqu'à 100 % (touche m: son coupé).
   // `pleine` = ouverture moyenne des lattes à laquelle le volume est maximal.
-  son: { active: true, plancher: 0.10, courbe: 1.0, pleine: 1.0 },   // 10 % stores fermés, 100 % stores ouverts
+  son: { active: true, plancher: 0.10, courbe: 1.0, pleine: 1.0, ambiance: 0.7, effets: 0.4 },   // ambiance: part du volume pour la bande son ajoutée aux clips muets; effets: volume du jingle   // 10 % stores fermés, 100 % stores ouverts
   paletteParfait: { ext: [70, 225, 95], ext2: [20, 190, 80], int: [255, 226, 0], pts: [230, 150, 0] },
   manifeste: 'medias.json',   // listes de noms de fichiers: nouvelles dans assets/nouvelles/, positifs dans assets/positif/
   manifesteLocal: 'medias.local.json',   // même forme, noms de fichiers dans assets/local/: clips non redistribuables, jamais versionnés (git les ignore)
@@ -108,6 +110,8 @@ const REGLAGES = {
       // Un visage plein cadre ouvre les stores au maximum. Avec une webcam d'ordinateur: environ 0,105 à 1 m, 0,19 à 55 cm.
       // Estimation: dépend de la caméra. Pour régler juste, se placer à 1 m de l'écran et appuyer sur c.
       depart: 0.105,          // distance maximale X (1 m): les stores partent d'ici
+      tropPres: 0.62,         // largeur du visage au-delà de laquelle la personne est trop près: un logo demande de reculer
+      finTropPres: 0.52,      // retour sous cette largeur (une tête qui remplit le cadre): les stores rouvrent doucement
       tolerance: 0.14,        // part autour de X comptée comme "bonne distance"; plus près = approche, plus loin = trop loin
       tropLoin: 0.8,          // sous cette part de X (environ 1,25 m): trop loin, les stores se referment, l'aide dit d'approcher
       pres: 4.0,              // multiple de X où le visage est plein cadre: ouverture maximale (environ 25 cm)
@@ -126,7 +130,10 @@ const REGLAGES = {
     },
     manuelle: 2000,           // ms pendant lesquelles molette et flèches l'emportent sur la caméra
     presence: {
-      intro: 3200,            // ms après la caméra: stores fermés, le logo tombe en place et pulse
+      intro: 3000,            // ms après la caméra: on voit les stores fermés et la vidéo défiler avec le son, puis le logo tombe (avec le jingle)
+      annonceEntree: 1500,    // ms: un logo d'annonce tombe et rebondit
+      annonceTenue: 3000,     // ms: durée minimale de lecture d'une annonce
+      annonceSortie: 900,     // ms: l'annonce tombe en bas de l'écran
       chute: 900,             // ms: le logo tombe en bas de l'écran quand la personne est bien placée
       entrouvre: 0.30,        // ouverture une fois le logo parti: stores à moitié fermés, on devine les vidéos entre les lattes
       seuilApproche: 0.15,    // s'approcher de la caméra à ce point déclenche l'ouverture (sans attendre le regard)
@@ -146,11 +153,21 @@ const REGLAGES = {
       delaiRetour: 600,       // ms de tête de face avant de rouvrir (puis la réouverture est rapide)
       delaiMain: 1500,        // ms: une main vue depuis moins longtemps protège contre la perte ou la rotation du visage
       graceMain: 2500,        // ms de plus avant de considérer le visage perdu quand une main le cache
+      delaiTitre: 1000,       // ms de tête tournée avant qu'un titre provocateur tombe (un coup d'oeil de côté ne le déclenche pas)
+      tenueRetour: 2500,      // ms de lecture du titre une fois la tête revenue, avant qu'il tombe et que les stores rouvrent
       delaiFocus: 0,          // ms de regard avant que le temps de focus commence
       dureeFocus: 3000        // ms de regard de face pour déclencher l'ouverture complète
     }
   },
 
+  // Titres provocateurs: ils tombent quand la tête s'est tournée un moment, puis la personne retourne à son défilement.
+  retour: [
+    { haut: 'ENCORE,', bas: 'TOUJOURS PLUS!', etiquette: '+100%', petit: '*vous en voulez encore' },
+    { haut: 'VOUS PARTEZ', bas: 'DÉJÀ?!', etiquette: 'VITE!', petit: '*ça commençait bien' },
+    { haut: 'REGARDEZ', bas: 'ENCORE UN PEU!', etiquette: 'URGENT!', petit: '*la suite est pire' },
+    { haut: 'NE LAISSEZ PAS', bas: 'FILER ÇA!', etiquette: 'EN DIRECT', petit: '*sans vous' },
+    { haut: 'JUSTE UN', bas: 'DERNIER!', etiquette: 'PROMO!', petit: '*vous avez dit ça hier' }
+  ],
   flou: { debut: 0.78, fin: 0.97, max: 14 },   // ouverture à partir de laquelle les lattes se floutent, ouverture où elles disparaissent, flou maximal en pixels
   cadre: { marge: 0.03, epaisseur: 0.03, rebord: 0 } // parts de la plus petite dimension
 };
@@ -203,6 +220,13 @@ let valide = false;         // la personne s'est placée à la distance de dépa
 let valideDepuis = null;
 let placeDepuis = null;
 let reculeDepuis = null;
+let annonce = null;         // logo d'annonce qui tombe: { type 'retour' ou 'trop', acc, pal, debut, sortie, retourT }
+let retourCompteur = 0;
+let tropPres = false, tropPresDepuis = null;
+let detourneT = 0;          // moment où la tête s'est tournée
+let introFaite = false;     // le logo est tombé une première fois, avec le jingle
+let audioCtx = null;        // jingle synthétisé (aucun fichier)
+let sonsPool = [], ambiance = null, ambianceDe = null;   // bande son ajoutée aux clips muets
 let armee = false;          // les stores se sont ouverts une fois: ils pourront se refermer sur une accroche
 let guideCle = '';          // aide affichée tant que la personne n'est pas placée
 let guideDepuis = 0;
@@ -262,7 +286,7 @@ function draw() {
   const ouverture = ouvertureMoyenne();
   if (presentDepuis === null) {
     if (!video) titreMode = ouverture < 0.05 ? 'logo' : 'aucun';              // sans caméra: molette et flèches
-    else if (titreMode !== 'logo') { titreMode = 'logo'; logoDepuis = maintenant; }   // personne: le logo revient et pulse
+    else if (titreMode !== 'logo') { titreMode = 'logo'; logoDepuis = maintenant; if (introFaite) sonLogo('fanfare'); }   // personne: le logo revient (avec le jingle) et pulse
   } else if (!valide) {
     titreMode = 'guide';                                                      // aides de distance jusqu'au "c'est bon"
   } else if (chuteDepuis !== null && maintenant - chuteDepuis < REGLAGES.camera.presence.chute) {
@@ -270,7 +294,9 @@ function draw() {
   } else {
     titreMode = 'aucun';                                                      // ensuite: ni logo ni accroche
   }
-  if (maintenant - debutIntro < REGLAGES.camera.presence.intro) titreMode = 'logo';   // le logo tombe et reste avant les aides
+  if (maintenant - debutIntro < REGLAGES.camera.presence.intro) titreMode = 'aucun';   // d'abord les stores, la vidéo et le son
+  else if (!introFaite) { introFaite = true; logoDepuis = maintenant; sonLogo('fanfare'); }   // puis boom: le logo tombe avec le jingle
+  if (annonce) titreMode = 'annonce';
   majSon(ouverture);
   gererLecture(ouverture, maintenant);
 
@@ -299,6 +325,7 @@ function gererLecture(ouverture, maintenant) {
   if (!cur) return;
   if (cur.video) {
     const el = cur.video.elt;
+    if (cur.muet === undefined && el.currentTime > 1 && el.readyState >= 2) cur.muet = !aSon(el);   // clip sans son?
     el.loop = !enchaine;
     if (!enchaine && el.ended) el.play();
     if (enchaine && el.ended) balayer(1, 'x');
@@ -356,6 +383,7 @@ function chargerManifeste() {
 }
 
 function construirePool(m, l = {}) {
+  sonsPool = (m.sons || []).map(f => 'assets/sons/' + f);
   pool.nouvelles = (m.nouvelles || []).map(f => ({ type: 'nouvelle', src: 'assets/nouvelles/' + f }))
     .concat((l.nouvelles || []).map(f => ({ type: 'nouvelle', src: 'assets/local/' + f, local: true })));
   pool.positifs = (m.positifs || []).map(f => ({ type: 'positif', src: 'assets/positif/' + f }))
@@ -559,6 +587,24 @@ function majSon(ouverture) {
       it.video.volume(sonNiveau);
     }
   });
+  // clip muet: on lui ajoute une bande son d'ambiance (un des sons de assets/sons/), au même volume que le son des vidéos
+  const muet = cur && cur.video && cur.muet === true && sonsPool.length && S.active && sonPermis;
+  if (muet) {
+    if (!ambiance || ambianceDe !== cur) {
+      if (ambiance) ambiance.pause();
+      ambiance = new Audio(random(sonsPool)); ambiance.loop = true; ambianceDe = cur;
+      ambiance.play().catch(() => {});
+    }
+    ambiance.volume = constrain(sonNiveau * S.ambiance, 0, 1);
+  } else if (ambiance) { ambiance.pause(); ambiance = null; ambianceDe = null; }
+}
+
+// Vrai si le clip a une piste son (Chrome: octets audio décodés; Firefox et Safari: leurs propriétés)
+function aSon(el) {
+  if (typeof el.webkitAudioDecodedByteCount === 'number') return el.webkitAudioDecodedByteCount > 0;
+  if (typeof el.mozHasAudio === 'boolean') return el.mozHasAudio;
+  if (el.audioTracks) return el.audioTracks.length > 0;
+  return true;
 }
 
 function sombre() { return modeTheme === 'sombre' || (modeTheme === 'auto' && systemeSombre); }
@@ -596,7 +642,7 @@ function dessinerTitre(L, ouverture) {
   // Deux usages seulement: le logo DOPAMINE (il pulse quand personne n'est là, puis tombe en bas de l'écran quand la personne
   // est bien placée) et les aides de distance du début. Plus d'accroche ensuite.
   if (titreMode === 'aucun') return;
-  const a = titreMode === 'chute' ? 1 : 1 - constrain(ouverture * 4, 0, 1);
+  const a = (titreMode === 'chute' || titreMode === 'annonce') ? 1 : 1 - constrain(ouverture * 4, 0, 1);
   if (a < 0.01) return;
   const t = millis() / 1000;
   const ctx = drawingContext;
@@ -605,14 +651,18 @@ function dessinerTitre(L, ouverture) {
   const logo = titreMode === 'logo';
   const guide = titreMode === 'guide';
   const idx = 0;
+  const ann = titreMode === 'annonce' && annonce;
   const phase = guide ? millis() - guideDepuis : 1e6;   // un coup de pop à chaque changement d'aide
-  const acc = guide ? (REGLAGES.guides[guideCle] || REGLAGES.guides.recule) : REGLAGES.logo;
-  const pal = guide
+  const acc = ann ? annonce.acc : guide ? (REGLAGES.guides[guideCle] || REGLAGES.guides.recule) : REGLAGES.logo;
+  const pal = ann ? annonce.pal : guide
     ? (guideCle === 'parfait' ? REGLAGES.paletteParfait : REGLAGES.palettes[{ recule: 0, encore: 2, presque: 2, approche: 1 }[guideCle] || 0])
     : REGLAGES.palettes[0];
-  const chute = logo ? rebond(constrain((millis() - logoDepuis) / 1500, 0, 1)) : 1;   // le logo tombe en place
+  const chute = logo ? rebond(constrain((millis() - logoDepuis) / 1500, 0, 1))
+    : ann ? rebond(constrain((millis() - annonce.debut) / REGLAGES.camera.presence.annonceEntree, 0, 1)) : 1;   // le logo tombe en place
   const chuteBas = titreMode === 'chute'
-    ? Math.pow(constrain((millis() - chuteDepuis) / REGLAGES.camera.presence.chute, 0, 1), 2.2) * L.ph * 1.25 : 0;   // puis tombe en bas
+    ? Math.pow(constrain((millis() - chuteDepuis) / REGLAGES.camera.presence.chute, 0, 1), 2.2) * L.ph * 1.25
+    : (ann && annonce.sortie !== null)
+      ? Math.pow(constrain((millis() - annonce.sortie) / REGLAGES.camera.presence.annonceSortie, 0, 1), 2.2) * L.ph * 1.25 : 0;   // puis tombe en bas
   const coup = Math.exp(-phase / 130);
   const pulse = logo ? 1 + 0.05 * Math.sin(t * 3.2) : 1 + 0.025 * Math.sin(t * 7);
   const R = Math.min(L.pw * 0.4, L.ph * 0.47) * pulse * (1 + 0.16 * coup);
@@ -925,6 +975,7 @@ function commencer() {
   if (etat !== 'accueil') return;
   etat = 'repos';
   sonPermis = true;            // le clic autorise le son des vidéos
+  ctxAudio();                  // et le jingle (créé pendant le geste)
   try { if (!fullscreen()) fullscreen(true); } catch (e) { /* le plein écran se refuse parfois: touche f en secours */ }   // le clic permet le plein écran; échap en sort
   demarrerCamera(lirePreference());
 }
@@ -1078,7 +1129,7 @@ function appliquerCamera(maintenant, dt) {
     else detourneDepuis = null;
     detourne = (detourneDepuis !== null && maintenant - detourneDepuis > G.delaiDetourne) ||
                (!vuRecent && presentDepuis !== null);
-    if (detourne && !detourneAvant) { focusAvant = focus; reprise = false; repriseVue = false; }     // la tête part: on retient le regard accumulé
+    if (detourne && !detourneAvant) { focusAvant = focus; reprise = false; repriseVue = false; detourneT = maintenant; }     // la tête part: on retient le regard accumulé
     if (!detourne && detourneAvant && presentDepuis !== null) { focus = focusAvant; reprise = true; repriseVue = false; }   // elle revient: délai, puis réouverture rapide
     detourneAvant = detourne;
 
@@ -1098,6 +1149,7 @@ function appliquerCamera(maintenant, dt) {
         else visage.yawZero += (visage.yaw - visage.yawZero) * 0.15;    // pendant le "ne bougez plus", la personne regarde la fenêtre: sa tête de face
         if (maintenant - placeDepuis > V.place) {
           valide = true; valideDepuis = maintenant; chuteDepuis = maintenant; logoTombe = true;   // le logo tombe en bas de l'écran
+          sonLogo('whoosh');
         }
       } else if (vuRecent) placeDepuis = null;
     }
@@ -1113,6 +1165,26 @@ function appliquerCamera(maintenant, dt) {
     }
     etat = presentDepuis === null ? 'repos' : (valide ? 'présence' : 'placement');
 
+    // annonces: un logo tombe avec une accroche. Trop près: il demande de reculer, les stores se ferment puis rouvrent doucement.
+    // Tête tournée un moment: un titre provocateur tombe, reste le temps d'être lu, puis la personne retourne à son défilement.
+    if (presentDepuis === null || !valide) { annonce = null; tropPres = false; tropPresDepuis = null; }
+    else {
+      const trop = vuRecent && visage.largeur > (tropPres ? V.finTropPres : V.tropPres);
+      if (trop) { if (tropPresDepuis === null) tropPresDepuis = maintenant; } else tropPresDepuis = null;
+      tropPres = trop && tropPresDepuis !== null && (tropPres || maintenant - tropPresDepuis > 500);
+      if (!annonce && tropPres) lancerAnnonce('trop');
+      else if (!annonce && detourne && maintenant - detourneT > G.delaiTitre) lancerAnnonce('retour');
+      if (annonce && annonce.sortie === null) {
+        const lu = maintenant - annonce.debut > P.annonceEntree + P.annonceTenue;
+        if (annonce.type === 'retour') annonce.retourT = detourne ? null : (annonce.retourT === null ? maintenant : annonce.retourT);
+        const fini = annonce.type === 'retour' ? (annonce.retourT !== null && maintenant - annonce.retourT > G.tenueRetour && lu) : (!tropPres && lu);
+        if (fini) {
+          annonce.sortie = maintenant; sonLogo('whoosh');
+          if (annonce.type === 'retour') { reprise = true; repriseVue = false; }   // le titre tombe: les stores rouvrent vite
+        }
+      } else if (annonce && maintenant - annonce.sortie > P.annonceSortie) annonce = null;
+    }
+
     // s'approcher de la caméra déclenche aussi l'ouverture
     if (vuRecent) {
       const bas = X * haut, plein = Math.max(Math.min(X * V.pres, V.pleinMax), bas + 0.05);   // plein cadre, plafonné: atteignable
@@ -1125,6 +1197,7 @@ function appliquerCamera(maintenant, dt) {
     let cible = 0;
     if (maintenant - debutIntro < P.intro) cible = 0;                                          // intro: on entrevoit l'image
     else if (presentDepuis === null || !valide || detourne) cible = 0;
+    else if (annonce && annonce.sortie === null) cible = 0;                                     // une annonce est affichée: stores fermés
     else if (reprise && (regardDepuis === null || maintenant - regardDepuis < G.delaiRetour)) cible = 0;   // au retour: un court délai
     else if (declenche) cible = 1;                                                              // ne se referme jamais tant qu'elle regarde
     else if (maintenant - chuteDepuis > 200) cible = P.entrouvre;                               // le logo part, les stores s'entrouvrent
@@ -1143,6 +1216,61 @@ function appliquerCamera(maintenant, dt) {
   if (manuel || !video) vitesse = P.vitesseMax * 1.5;                                           // molette et flèches: vif
   const voulu = (ouvertureCible - ouvertureLisse) * (ferme ? 3.5 : 3);                          // ralentit en arrivant
   ouvertureLisse += constrain(voulu, -vitesse, vitesse) * dt;
+}
+
+function lancerAnnonce(type) {
+  const R = REGLAGES;
+  const acc = type === 'trop' ? R.guides.recule : R.retour[retourCompteur % R.retour.length];
+  const pal = type === 'trop' ? R.palettes[0] : R.palettes[retourCompteur % R.palettes.length];
+  if (type === 'retour') retourCompteur++;
+  annonce = { type, acc, pal, debut: millis(), sortie: null, retourT: null };
+  sonLogo('fanfare');
+}
+
+// ---------- jingle synthétisé (Web Audio, aucun fichier ni droit à gérer) ----------
+
+function ctxAudio() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) { audioCtx = null; }
+  return audioCtx;
+}
+
+function noteSynth(c, dest, t, freq, dur, type, vol, vibrato) {
+  const o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (vibrato) { const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 6; lg.gain.value = freq * 0.012; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t + dur + 0.1); }
+  f.type = 'lowpass'; f.frequency.setValueAtTime(3600, t); f.frequency.exponentialRampToValueAtTime(900, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(f); f.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 0.05);
+}
+
+// 'whoosh': le logo qui passe; 'fanfare': whoosh, impact, puis une fanfare synthé très années 80 (tada)
+function sonLogo(type) {
+  const S = REGLAGES.son;
+  if (!S.active || !sonPermis) return;
+  const c = ctxAudio(); if (!c) return;
+  const t0 = c.currentTime + 0.03;
+  const master = c.createGain(); master.gain.value = S.effets; master.connect(c.destination);
+  // whoosh: du bruit filtré qui monte
+  const n = Math.floor(c.sampleRate * 0.6), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const src = c.createBufferSource(); src.buffer = buf;
+  const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
+  bp.frequency.setValueAtTime(250, t0); bp.frequency.exponentialRampToValueAtTime(3200, t0 + 0.5);
+  const wg = c.createGain(); wg.gain.setValueAtTime(0.0001, t0); wg.gain.exponentialRampToValueAtTime(0.5, t0 + 0.4); wg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
+  src.connect(bp); bp.connect(wg); wg.connect(master); src.start(t0);
+  if (type !== 'fanfare') return;
+  const ti = t0 + 0.55;   // le logo touche le bas au premier rebond
+  const bo = c.createOscillator(), bg = c.createGain();   // impact grave
+  bo.type = 'sine'; bo.frequency.setValueAtTime(150, ti); bo.frequency.exponentialRampToValueAtTime(42, ti + 0.4);
+  bg.gain.setValueAtTime(0.9, ti); bg.gain.exponentialRampToValueAtTime(0.0001, ti + 0.45);
+  bo.connect(bg); bg.connect(master); bo.start(ti); bo.stop(ti + 0.5);
+  [392, 523.25, 659.25, 783.99].forEach((f, i) => noteSynth(c, master, ti + 0.02 + i * 0.13, f, 0.22, 'sawtooth', 0.32, false));   // montée
+  const tc = ti + 0.02 + 4 * 0.13;
+  [523.25, 659.25, 783.99, 1046.5].forEach(f => { noteSynth(c, master, tc, f, 1.0, 'sawtooth', 0.22, true); noteSynth(c, master, tc, f * 1.005, 1.0, 'square', 0.1, true); });   // accord final
+  for (let i = 0; i < 10; i++) noteSynth(c, master, tc + i * 0.055, 1568 * Math.pow(1.122, i), 0.25, 'sine', 0.18, false);   // pluie de cloches
 }
 
 // Touche c: la position actuelle devient "stores ouverts"; "fermés" est placé à un peu moins de la moitié.
