@@ -20,6 +20,7 @@ const VERSION = {
     'stores à moitié fermés après le logo: 3 s de regard, ou s\'approcher, ouvre à 100 % (lent puis de plus en plus vite); ils ne se referment que si la tête pivote',
     'la vidéo joue en boucle avec un son léger (10 %) jusqu\'à 50 % d\'ouverture, puis les vidéos s\'enchaînent et le son suit l\'ouverture',
     'balayage du geste de la main (ou du bras) dans les quatre sens, sans animer les stores',
+    'compteur lumineux années 80 en haut à gauche; bande défilante façon chaîne d\'info avec le bloc DOPAMINE',
     'plus de VRAI/FAUX, de bandeau ni de rebord gris: la bande déroulante seule, et le temps passé en petit',
     'clips locaux non redistribuables: assets/local/ et medias.local.json, ignorés par git; crédits et licences dans CREDITS.md',
     'tête tournée mesurée par rapport à la position de face (neutre apprise pendant le "c\'est bon", ou touche c), avec hystérésis',
@@ -771,25 +772,42 @@ function coucheInfo(it, w, h, t) {
   fill(180, 0, 20, 30 * I);
   rect(0, 0, w, h);
 
-  // seule la bande déroulante reste, au bas de l'image
-  const th = h * 0.055;
+  // seule la bande déroulante reste, au bas de l'image, façon chaîne d'info: bloc DOPAMINE fixe, texte qui défile à droite
+  const th = h * 0.085;
   const ty = h - th;
-  fill(15, 8, 10, 235);
+  const bw = w * 0.17;
+  fill(14, 16, 24, 240);
   rect(0, ty, w, th);
+  fill(230, 20, 40);
+  rect(0, ty - h * 0.006, w, h * 0.006);             // filet rouge au-dessus de la bande
   if (!it.ticker) {
     const tier = Math.min(2, Math.floor(I * 2.999));
     const toutes = TITRES.slice(0, tier + 1).flat();
     it.ticker = shuffle(toutes.slice()).slice(0, 6).join('   +++   ') + '   +++   ';
   }
-  fill(255, 230);
-  textStyle(NORMAL);
-  textSize(th * 0.5);
+  const ctx = drawingContext;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(bw, ty, w - bw, th); ctx.clip();   // le texte passe sous le bloc
+  fill(255, 240);
+  textFont('Helvetica Neue'); textStyle(BOLD);
+  textSize(th * 0.46);
   textAlign(LEFT, CENTER);
   const vitesse = lerp(70, 240, I);
   const largeur = textWidth(it.ticker);
   const dec = ((millis() - it.debut) / 1000 * vitesse) % largeur;
-  text(it.ticker, -dec, ty + th / 2);
-  text(it.ticker, -dec + largeur, ty + th / 2);
+  text(it.ticker, bw + 12 - dec, ty + th / 2);
+  text(it.ticker, bw + 12 - dec + largeur, ty + th / 2);
+  ctx.restore();
+  fill(230, 20, 40);
+  rect(0, ty, bw, th);                                // bloc fixe
+  fill(0, 60);
+  rect(bw, ty, 4, th);
+  fill(255);
+  textFont('Impact'); textStyle(NORMAL);
+  textAlign(CENTER, CENTER);
+  textSize(th * 0.52);
+  text('DOPAMINE', bw / 2, ty + th / 2 + 1);
+  textFont('Helvetica Neue');
 }
 
 function coucheDouce(w, h) {
@@ -820,13 +838,34 @@ function dessinerCadre(L) {
 }
 
 function dessinerRebord(L, maintenant) {
-  // le temps passé devant la fenêtre, tout petit, dans un coin de la vitre (plus de bande grise)
+  // le temps passé devant la fenêtre: petit compteur lumineux années 80, en haut à gauche de la vitre
+  const t = formaterTemps(tempsTotal);
+  const u = Math.max(0.7, Math.min(1.3, L.pw / 1400));
+  const x = L.px + 14, y = L.py + 14, w = 190 * u, h = 56 * u;
+  const ctx = drawingContext;
   push();
-  textFont('Helvetica Neue'); textStyle(NORMAL); textAlign(RIGHT, TOP);
-  textSize(Math.max(11, Math.min(15, L.m * 0.02)));
-  const x = L.px + L.pw - 12, y = L.py + 10;
-  fill(0, 90); text(formaterTemps(tempsTotal), x + 1, y + 1);
-  fill(255, 140); text(formaterTemps(tempsTotal), x, y);
+  noStroke();
+  fill(10, 6, 22, 215);
+  rect(x, y, w, h, 6 * u);
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,0,170,0.95)'; ctx.shadowBlur = 10 * u;   // néon rose autour du cadre
+  noFill(); stroke(255, 60, 190); strokeWeight(2.2 * u);
+  rect(x, y, w, h, 6 * u);
+  ctx.restore();
+  noStroke();
+  textFont('Impact'); textStyle(NORMAL);
+  textAlign(CENTER, TOP);
+  fill(255, 60, 190);
+  textSize(10 * u);
+  text('TEMPS DEVANT LA FENÊTRE', x + w / 2, y + 6 * u);
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,240,255,0.95)'; ctx.shadowBlur = 12 * u;   // chiffres cyan lumineux
+  fill(80, 245, 255);
+  textSize(30 * u);
+  textAlign(CENTER, CENTER);
+  text(t, x + w / 2, y + h * 0.62);
+  ctx.restore();
+  textFont('Helvetica Neue');
   pop();
 }
 
