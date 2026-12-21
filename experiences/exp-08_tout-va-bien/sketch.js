@@ -12,8 +12,10 @@
 //   positif = tirage au hasard après quelques nouvelles, jamais deux de suite (récompense variable)
 
 const VERSION = {
-  numero: 'v15',
+  numero: 'v16',
   modifs: [
+    'le dossier assets/local est ignoré par défaut (réglage clipsLocaux, ou ?local=1 dans l\'adresse pour l\'essayer chez soi)',
+    'une poussière de pixels années 80 suit la main: elle montre que la caméra la voit et invite à balayer',
     'plus de silence: un son d\'ambiance couvre aussi les images, les clips sans piste ou à piste vide, et l\'attente de détection',
     'le logo Dopamine tombe seul 3,5 s avant les consignes de distance; les stores s\'ouvrent plus vite quand on s\'approche; reculer après le 100 % referme les stores en proportion de la distance, et le son baisse très lentement',
     'le logo tombe 3 s après la caméra avec un jingle synthétisé style années 80; trop près: un logo demande de reculer; tête tournée: un titre provocateur tombe, puis le défilement reprend',
@@ -79,6 +81,7 @@ const REGLAGES = {
   son: { active: true, plancher: 0.10, courbe: 1.0, pleine: 1.0, ambiance: 0.7, effets: 0.4, descente: 0.04 },   // ambiance: part du volume pour la bande son ajoutée aux clips muets; effets: volume du jingle   // 10 % stores fermés, 100 % stores ouverts; descente: part de volume perdue par seconde quand la personne recule (le son perce les lattes qui se ferment)
   paletteParfait: { ext: [70, 225, 95], ext2: [20, 190, 80], int: [255, 226, 0], pts: [230, 150, 0] },
   manifeste: 'medias.json',   // listes de noms de fichiers: nouvelles dans assets/nouvelles/, positifs dans assets/positif/
+  clipsLocaux: false,         // faux: le dossier assets/local est ignoré (jamais chargé). Pour l'essayer chez soi: ajouter ?local=1 à l'adresse
   manifesteLocal: 'medias.local.json',   // même forme, noms de fichiers dans assets/local/: clips non redistribuables, jamais versionnés (git les ignore)
   hauteurLatte: 58,           // px: hauteur cible d'une latte (leur nombre s'ajuste)
   raideur: 70,                // ressort: plus grand = plus vif
@@ -109,6 +112,18 @@ const REGLAGES = {
     gainRapide: 0.04          // montée même si elle a passé vite: l'algorithme ne se calme jamais
   },
 
+  // La poussière de pixels qui suit la main (années 80): elle montre que la caméra voit la main et invite à balayer.
+  poussiere: {
+    active: true,
+    couleurs: ['#ff00aa', '#00f0ff', '#ffe600', '#ffffff', '#8a2bff'],
+    taille: 9,          // côté d'un grain, en pixels d'écran
+    parImage: 6,        // grains nés à chaque image, même main immobile
+    parVitesse: 120,    // grains de plus par largeur d'écran parcourue: un balayage laisse une longue traînée
+    duree: 1.2,         // secondes de vie d'un grain
+    max: 900,
+    derive: 40          // dispersion des grains, en pixels par seconde
+  },
+
   camera: {
     visage: {
       // Largeur du visage / largeur de l'image. Distance maximale X = 1 m: la personne est visible de la tête à la mi-torse.
@@ -128,11 +143,11 @@ const REGLAGES = {
     },
     main: {
       distance: 0.10,         // part de la largeur de l'image à traverser avec la main (à 1 m, la main est petite)
-      distanceY: 0.18,        // part de la hauteur de l'image à traverser, pour un geste vers le haut ou le bas
-      parVisage: 1.5,         // le geste doit aussi traverser au moins ce nombre de largeurs de visage (se gratter le nez est petit)
-      vitesse: 0.45,          // vitesse minimale du geste, en largeurs d'image par seconde: un balayage est un coup franc, pas un geste lent
-      zoneX: 1.4,             // zone du visage ignorée (début et fin du geste hors de la zone), en largeurs de visage, de chaque côté
-      zoneY: 1.9,             // idem à la verticale: au-dessus et en dessous du nez
+      distanceY: 0.15,        // part de la hauteur de l'image à traverser, pour un geste vers le haut ou le bas
+      parVisage: 1.0,         // le geste doit aussi traverser au moins ce nombre de largeurs de visage (se gratter le nez est petit)
+      vitesse: 0.35,          // vitesse minimale du geste, en largeurs d'image par seconde: un balayage est un coup franc, pas un geste lent
+      zoneX: 1.0,             // zone du visage ignorée (début et fin du geste hors de la zone), en largeurs de visage, de chaque côté
+      zoneY: 0.9,             // idem à la verticale: au-dessus et en dessous du nez
       duree: 700,             // ms maximum pour la traverser
       trou: 400,              // ms sans détection de la main avant d'oublier le geste (la détection clignote)
       verrou: 700             // ms entre deux balayages de la main
@@ -213,7 +228,8 @@ let video = null, flux = null, cameras = [], cameraId = null;
 let erreurCamera = '', demarrage = false, dernierTempsVideo = -1;
 let visage = { largeur: 0, vu: -9999, yaw: 0, yawZero: 0, cx: 0.5, cy: 0.5 };   // yawZero: la tête de face, apprise pendant le placement
 let histLargeur = [];       // dernières largeurs brutes: la médiane absorbe les sauts de position
-let geste = { hist: [], dernier: -9999, vue: -9999, dx: 0 };
+let geste = { hist: [], dernier: -9999, vue: -9999, dx: 0, px: 0.5, py: 0.5 };
+let grains = [], mainEcran = null;   // poussière de pixels derrière la main
 let derniereManuelle = -9999;
 let apercu = false;
 let titreDepuis = null;     // moment où le titre est redevenu visible (les accroches repartent du début)
@@ -332,6 +348,8 @@ function draw() {
 
   dessinerCadre(L);
   dessinerRebord(L, maintenant);
+  majPoussiere(dt, maintenant);
+  dessinerPoussiere(maintenant);
   if (apercu) dessinerApercu();
   if (aide) dessinerAide();
 }
@@ -404,7 +422,8 @@ function mouseReleased() {
 
 function chargerManifeste() {
   // le manifeste versionné (clips sous licence ouverte), puis le manifeste local s'il existe (absent du dépôt: pas d'erreur)
-  const local = fetch(REGLAGES.manifesteLocal).then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+  const avecLocal = REGLAGES.clipsLocaux || new URLSearchParams(location.search).get('local') === '1';   // par défaut: seulement les clips du dépôt
+  const local = avecLocal ? fetch(REGLAGES.manifesteLocal).then(r => (r.ok ? r.json() : {})).catch(() => ({})) : Promise.resolve({});
   loadJSON(REGLAGES.manifeste, m => local.then(l => construirePool(m, l)), () => local.then(l => construirePool({}, l)));
 }
 
@@ -987,6 +1006,43 @@ function formaterTemps(s) {
   return nf(m, 2) + ':' + nf(r, 2);
 }
 
+// Des grains de pixel naissent à la position de la main, répartis le long de son trajet: un balayage laisse une traînée.
+function majPoussiere(dt, maintenant) {
+  const Q = REGLAGES.poussiere;
+  if (!Q.active) { grains.length = 0; mainEcran = null; return; }
+  if (maintenant - geste.vue < 150) {
+    const x = geste.px * width, y = geste.py * height, de = mainEcran || { x, y };
+    const n = Math.min(40, Math.round(Q.parImage + Q.parVitesse * Math.hypot(x - de.x, y - de.y) / width));
+    for (let i = 0; i < n; i++) {
+      const k = n > 1 ? (i + 1) / n : 1;
+      grains.push({ x: de.x + (x - de.x) * k + random(-8, 8), y: de.y + (y - de.y) * k + random(-8, 8),
+        vx: random(-Q.derive, Q.derive), vy: random(-Q.derive, Q.derive * 0.4), nee: maintenant,
+        vie: Q.duree * random(0.6, 1.2), c: random(Q.couleurs), t: Q.taille * random(0.6, 1.4) });
+    }
+    mainEcran = { x, y };
+  } else mainEcran = null;
+  for (const g of grains) { g.x += g.vx * dt; g.y += g.vy * dt; g.vy += 60 * dt; }   // ils retombent doucement
+  grains = grains.filter(g => maintenant - g.nee < g.vie * 1000);
+  if (grains.length > Q.max) grains.splice(0, grains.length - Q.max);
+}
+
+function dessinerPoussiere(maintenant) {
+  if (!grains.length) return;
+  const ctx = drawingContext, u = Math.max(0.7, Math.min(1.3, width / 1400));
+  ctx.save();
+  for (const g of grains) {
+    const age = (maintenant - g.nee) / 1000 / g.vie;                    // 0 à la naissance, 1 à la fin
+    const a = (1 - age) * (0.6 + 0.4 * Math.sin(maintenant * 0.03 + g.x));   // ils scintillent en s'éteignant
+    const s = Math.max(2, Math.round(g.t * u * (1 - age * 0.5)));
+    const gx = Math.round(g.x / s) * s, gy = Math.round(g.y / s) * s;     // alignés sur une grille: de vrais pixels
+    ctx.globalAlpha = Math.max(0, Math.min(1, a)) * 0.7;
+    ctx.fillStyle = '#12061f'; ctx.fillRect(gx - 2, gy - 2, s + 4, s + 4);   // un contour sombre: lisible sur le fond clair du logo
+    ctx.globalAlpha = Math.max(0, Math.min(1, a));
+    ctx.fillStyle = g.c; ctx.fillRect(gx, gy, s, s);
+  }
+  ctx.restore();
+}
+
 function dessinerAide() {
   const lignes = [
     'Tout va bien?!   ' + VERSION.numero + (buildInfo ? '   build ' + buildInfo : '')
@@ -1125,7 +1181,7 @@ function lireCamera(maintenant) {
         const p = r.landmarks[0][9];                // base du majeur: représente la main
         stats.main++;
         geste.hist.push({ t: maintenant, x: 1 - p.x, y: p.y });   // x en miroir, comme à l'écran
-        geste.vue = maintenant;
+        geste.vue = maintenant; geste.px = 1 - p.x; geste.py = p.y;   // dernière position de la main, pour la poussière
         while (geste.hist.length && maintenant - geste.hist[0].t > C.main.duree) geste.hist.shift();
         evaluerGeste(maintenant);
       } else if (maintenant - geste.vue > C.main.trou) {
